@@ -8,7 +8,7 @@ export function AppIntro() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    if (!matchMedia("(display-mode: standalone) and (prefers-reduced-motion: no-preference)").matches) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     try {
       if (sessionStorage.getItem("zomoruda-intro")) return;
     } catch { /* Storage is optional. */ }

@@ -1,5 +1,5 @@
 // Zomoruda service worker: offline fallback + cache-first for static assets.
-const CACHE = "zomoruda-v3";
+const CACHE = "zomoruda-v4";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {

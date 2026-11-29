@@ -8,5 +8,5 @@ const art=document.querySelector("img");
 function enter(){try{sessionStorage.setItem("zomoruda-intro","1")}catch{}location.replace("/")}
 document.querySelector("a").onclick=event=>{event.preventDefault();enter()};
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)enter();
-else art.decode().then(()=>setTimeout(enter,3000),enter);
+else art.decode().then(()=>setTimeout(enter,3850),enter);
 </script></body></html>
