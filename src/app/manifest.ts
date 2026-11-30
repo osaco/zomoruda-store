@@ -8,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     description: site.descriptionAr,
     id: "/",
     scope: "/",
-    start_url: "/launch",
+    start_url: "/",
     display: "standalone",
     dir: "rtl",
     lang: "ar",

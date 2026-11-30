@@ -1,3 +1,4 @@
+import { IntroHead } from "@/features/home/components/AppIntro";
 import type { Metadata, Viewport } from "next";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -101,12 +102,15 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
+      suppressHydrationWarning
       // Tells Next.js the global `scroll-behavior: smooth` is intentional, so
       // it can still jump instantly on route transitions instead of gliding.
       data-scroll-behavior="smooth"
       className={`${cairo.variable} ${reemKufi.variable} ${newsreader.variable} ${amiri.variable} ${courierPrime.variable}`}
     >
+      <head><IntroHead /></head>
       <body className="flex min-h-dvh flex-col">
+        <button type="button" id="zm-intro-skip" aria-label="تخطي افتتاحية زمردة" />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-white">
           تخطّي إلى المحتوى
         </a>

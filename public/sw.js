@@ -1,9 +1,9 @@
 // Zomoruda service worker: offline fallback + cache-first for static assets.
-const CACHE = "zomoruda-v5";
+const CACHE = "zomoruda-v6";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/launch", "/store-intro-v1.js", "/home/intro-flight.webp", "/home/intro-logo.webp", "/home/butterfly-intro.webp", OFFLINE_URL, "/icons/icon-192.png", "/placeholder.png"])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/home/intro-flight.webp", "/home/intro-logo.webp", "/home/butterfly-intro.webp", OFFLINE_URL, "/icons/icon-192.png", "/placeholder.png"])));
   self.skipWaiting();
 });
 
@@ -29,7 +29,11 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/order/")
   ) return;
 
-  if (["/launch", "/store-intro-v1.js", "/home/intro-flight.webp", "/home/intro-logo.webp"].includes(url.pathname) || url.pathname === "/home/butterfly-intro.webp") {
+  if (request.mode === "navigate" && ["/launch", "/launch.html"].includes(url.pathname)) {
+    event.respondWith(Response.redirect(new URL("/", url), 302));
+    return;
+  }
+  if (["/home/intro-flight.webp", "/home/intro-logo.webp"].includes(url.pathname) || url.pathname === "/home/butterfly-intro.webp") {
     event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(url.pathname)) || fetch(request)));
     return;
   }
