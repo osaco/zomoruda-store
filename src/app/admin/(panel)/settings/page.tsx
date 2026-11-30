@@ -1,3 +1,4 @@
+import { HomeImagesForm } from "@/features/settings/HomeImagesForm";
 import { isDemo } from "@/lib/env";
 import { requireAdmin } from "@/features/auth/session";
 import { AdminPageTitle, Checkbox, Field, inputCls } from "@/features/admin/components/ui";
@@ -6,9 +7,9 @@ import { saveSettings } from "@/features/settings/server/actions";
 
 export const metadata = { title: "الإعدادات" };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ whatsapp?: string; contact?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ whatsapp?: string; contact?: string; images?: string }> }) {
   await requireAdmin("admin");
-  const [s, { whatsapp, contact }] = await Promise.all([getStoreSettings(), searchParams]);
+  const [s, { whatsapp, contact, images }] = await Promise.all([getStoreSettings(), searchParams]);
   return (
     <>
       <AdminPageTitle title="الإعدادات" />
@@ -32,6 +33,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </fieldset>
         <button className="btn-primary !py-2">حفظ الإعدادات</button>
       </form>
+      <section id="home-images">
+        {images === "saved" && <p role="status" className="text-success">تم حفظ صور الواجهة.</p>}
+        {images === "invalid" && <p role="alert" className="text-danger">تعذّر حفظ الصورة. اختاري ملفاً من جهازك.</p>}
+        <HomeImagesForm hero={s.homeHero} box={s.homeBox} />
+      </section>
       <section className="card mt-6 max-w-2xl space-y-1 p-5 text-sm">
         <h2 className="mb-2 font-heading font-bold">معلومات المتجر</h2>
         <p>قاعدة البيانات: {isDemo ? "وضع تجريبي (بدون Supabase)" : "Supabase"}</p>

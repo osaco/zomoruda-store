@@ -1,5 +1,6 @@
 "use server";
 
+import { env } from "@/lib/env";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getRepos } from "@/lib/data";
@@ -30,4 +31,23 @@ export async function saveSettings(form: FormData) {
   ]);
   revalidatePath("/", "layout");
   redirect("/admin/settings?whatsapp=saved");
+}
+
+export async function saveHomeImages(form: FormData) {
+  await requireAdmin("admin");
+  const images = [
+    [SETTING_KEYS.homeHero, form.get("hero"), "/showcase/rose-bouquet.webp"],
+    [SETTING_KEYS.homeBox, form.get("box"), "/home/gift-studio.webp"],
+  ] as const;
+  const host = env.NEXT_PUBLIC_SUPABASE_URL && new URL(env.NEXT_PUBLIC_SUPABASE_URL).origin;
+  for (const [, value, fallback] of images) {
+    if (typeof value !== "string" || (value && value !== fallback &&
+        !(host && value.startsWith(host + "/storage/v1/object/public/products/")))) {
+      redirect("/admin/settings?images=invalid#home-images");
+    }
+  }
+  const repo = getRepos().settings;
+  await Promise.all(images.map(([key, value]) => repo.set(key, String(value))));
+  revalidatePath("/", "layout");
+  redirect("/admin/settings?images=saved#home-images");
 }

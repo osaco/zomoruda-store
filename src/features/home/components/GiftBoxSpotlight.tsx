@@ -3,11 +3,11 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import styles from "./HomeDesign.module.css";
 
-export function GiftBoxSpotlight({ box }: { box: { slug: string; nameAr: string } | null }) {
+export function GiftBoxSpotlight({ box, image }: { image: string; box: { slug: string; nameAr: string } | null }) {
   return (
     <section id="gift-studio" className={`wrap ${styles.studio}`} aria-labelledby="studio-heading">
       <div className={styles.studioImage}>
-        <Image src="/home/gift-studio.webp" alt="بوكس زمردي مفتوح مع كوب وورد" fill sizes="(max-width: 720px) 92vw, 45vw" />
+        <Image src={image} alt="بوكس الهدايا من زمردة" fill sizes="(max-width: 720px) 92vw, 45vw" />
       </div>
       <div className={styles.studioContent}>
         <p className={styles.kicker}>استوديو الهدايا</p>

@@ -43,10 +43,16 @@ export function IntroHead() {
   return <>
     <style>{`
       #zm-intro-skip { display:none }
-      html[data-zm-launch] { background:#1e1229 }
+      html[data-zm-launch] { --art-width:min(94vw,68dvh); overflow:hidden; height:100dvh;
+        background:radial-gradient(ellipse at center,#452c50 0%,#2b1b36 50%,#1e1229 95%) fixed }
+      html[data-zm-launch] body { height:100dvh; overflow:hidden }
+      @media (min-width:700px) { html[data-zm-launch] { --art-width:min(62vw,74dvh) } }
+      @media (min-width:1100px), (orientation:landscape) { html[data-zm-launch] { --art-width:min(45vw,76dvh) } }
       html[data-zm-launch] body { visibility:hidden; background:transparent }
-      html[data-zm-launch]::after { content:""; position:fixed; inset:0; z-index:2147483646;
-        background:#1e1229 url("/home/intro-flight.webp") center / contain no-repeat; pointer-events:none }
+      html[data-zm-launch]::after { content:""; position:fixed; width:var(--art-width); height:calc(var(--art-width) * 1.6); top:50%; left:50%;
+        transform:translate(-50%,-45%); z-index:2147483646;
+        mask-image:radial-gradient(ellipse closest-side,#000 52%,transparent 100%);
+        background:transparent url("/home/intro-flight.webp") center / contain no-repeat; pointer-events:none }
       html[data-zm-launch="playing"]::after { background-image:url("/home/butterfly-intro.webp") }
       html[data-zm-launch="logo"]::after { background-image:url("/home/intro-logo.webp") }
       html[data-zm-launch] #zm-intro-skip { display:block; visibility:visible; position:fixed;

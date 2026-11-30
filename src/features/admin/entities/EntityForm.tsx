@@ -13,7 +13,7 @@ type Value = string | number | boolean | null | undefined;
 
 const toLocalInput = (iso: Value) => (typeof iso === "string" && iso ? iso.slice(0, 16) : "");
 
-function EntityImageField({ entity, field, value, uploading, setUploading }: { entity: string; field: EntityField; value: Value; uploading: boolean; setUploading: (value: boolean) => void }) {
+export function EntityImageField({ entity, field, value, uploading, setUploading }: { entity: string; field: EntityField; value: Value; uploading: boolean; setUploading: (value: boolean) => void }) {
   const [url, setUrl] = useState(String(value ?? ""));
   const [error, setError] = useState("");
   const kind = entity === "banners" ? "banner" : "category";

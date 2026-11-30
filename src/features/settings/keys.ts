@@ -1,5 +1,7 @@
 /** Known keys of the settings table (key/value). */
 export const SETTING_KEYS = {
+  homeHero: "home_hero_image",
+  homeBox: "home_box_image",
   ordersPaused: "orders_paused",
   ordersPausedMessage: "orders_paused_message",
   bankDetails: "bank_details",
@@ -12,6 +14,8 @@ export const SETTING_KEYS = {
 } as const;
 
 export type StoreSettings = {
+  homeHero: string;
+  homeBox: string;
   ordersPaused: boolean;
   ordersPausedMessage: string;
   bankDetails: string;

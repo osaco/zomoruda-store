@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { defaultWhatsappMessage, whatsappLink } from "@/lib/site";
 import styles from "./HomeDesign.module.css";
 
-export function Hero({ addressAr }: { addressAr: string }) {
+export function Hero({ addressAr, image }: { addressAr: string; image: string }) {
   return (
     <section data-testid="hero" className={styles.hero}>
       <div className={`wrap ${styles.heroGrid}`}>
@@ -24,7 +24,7 @@ export function Hero({ addressAr }: { addressAr: string }) {
           </div>
         </div>
         <div className={styles.heroImage}>
-          <Image src="/showcase/rose-bouquet.webp" alt="باقة ورد جوري بتغليف عاجي" fill preload sizes="(max-width: 720px) 92vw, 49vw" />
+          <Image src={image} alt="من هدايا زمردة" fill preload sizes="(max-width: 720px) 92vw, 49vw" />
         </div>
       </div>
     </section>

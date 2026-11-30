@@ -20,7 +20,6 @@ export async function Footer() {
           <ul className="mt-3 flex flex-col gap-2">
             {[
               ...navLinks,
-              { href: "/track", label: "تتبّع طلبك" },
               { href: "/policy", label: "سياسة الخصوصية والتوصيل" },
             ].map((link) => (
               <li key={link.href}>

@@ -46,7 +46,7 @@ export function SiteFooter({ addressAr, whatsappNumber }: { addressAr: string; w
       <p
         data-testid="footer-wordmark"
         aria-hidden="true"
-        className="wrap -mb-[0.12em] mt-5 select-none font-display text-[clamp(80px,22vw,320px)] font-bold leading-[0.9] text-on-deep/95"
+        className="wrap my-6 select-none font-display text-[clamp(52px,9vw,120px)] font-bold leading-tight text-on-deep/95"
       >
         {homeCopy.footer.wordmark}
       </p>

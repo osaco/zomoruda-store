@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Loading from "../(store)/loading";
+import { getStoreSettings } from "@/features/settings/server/queries";
 import type { Metadata } from "next";
 import { env } from "@/lib/env";
 import { serializeJsonLd } from "@/lib/json-ld";
@@ -49,17 +50,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function HomePage() {
-  return <><Hero addressAr={site.addressAr} /><Suspense fallback={<Loading />}><HomeSections /></Suspense></>;
+export default async function HomePage() {
+  const settings = await getStoreSettings();
+  return <><Hero addressAr={settings.contactAddress} image={settings.homeHero} /><Suspense fallback={<Loading />}><HomeSections boxImage={settings.homeBox} /></Suspense></>;
 }
 
-async function HomeSections() {
+async function HomeSections({ boxImage }: { boxImage: string }) {
   const [occasions, giftBox, banners] = await Promise.all([getHomeOccasions(), getHomeGiftBox(), getActiveBanners()]);
 
   return (
     <>
       <FeaturedPieces banners={banners} />
-      <GiftBoxSpotlight box={giftBox} />
+      <GiftBoxSpotlight image={boxImage} box={giftBox} />
       <BotanicalDivider />
       <OccasionsIndex occasions={occasions} />
       <BotanicalDivider />

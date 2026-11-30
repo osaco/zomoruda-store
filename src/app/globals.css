@@ -202,8 +202,8 @@
 }
 
 [data-reveal-ready] [data-reveal]:not([data-reveal-done]) {
-  opacity: 0;
-  transform: translateY(28px);
+  opacity: 1;
+  transform: translateY(6px);
 }
 
 [data-reveal-ready] [data-reveal] {

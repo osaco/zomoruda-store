@@ -7,6 +7,8 @@ import { SETTING_KEYS, type StoreSettings } from "../keys";
 export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
   const all = new Map((await getRepos().settings.all()).map((s) => [s.key, s.value]));
   return {
+    homeHero: all.get(SETTING_KEYS.homeHero) || "/showcase/rose-bouquet.webp",
+    homeBox: all.get(SETTING_KEYS.homeBox) || "/home/gift-studio.webp",
     ordersPaused: all.get(SETTING_KEYS.ordersPaused) === "true",
     ordersPausedMessage: all.get(SETTING_KEYS.ordersPausedMessage) ?? "استقبال الطلبات متوقف مؤقتاً.",
     bankDetails: all.get(SETTING_KEYS.bankDetails) ?? "",
