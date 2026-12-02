@@ -10,7 +10,7 @@ trap 'rm -f -- "$work"' EXIT
 
 # PostgreSQL credentials come from libpq (prefer PGPASSFILE), never shell flags.
 pg_dump --format=custom --schema=public --schema=private |
-  age --recipient "$AGE_RECIPIENT" --output "$work"
+  age --recipient "$AGE_RECIPIENT" > "$work"
 test -s "$work"
 # Atomic publication without overwriting any previous backup.
 ln -- "$work" "$archive"

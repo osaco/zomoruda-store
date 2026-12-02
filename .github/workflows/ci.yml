@@ -59,10 +59,28 @@ jobs:
           bash tests/db/concurrent.sh
           bash tests/db/expiry-race.sh
       - name: Restore an encrypted application archive into a fresh fixture
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y age postgresql-client-16
-          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          sudo apt-get install -y age
+          # Use the same PostgreSQL tools as the database container.
+          pg_dump() { docker exec "$POSTGRES_CONTAINER" pg_dump --username=postgres "$@"; }
+          pg_restore() {
+            local previous='' argument destination=/tmp/zomoruda-store-restore.toc
+            local -a arguments=()
+            for argument in "$@"; do
+              if [[ "$previous" == --use-list ]]; then
+                docker cp "$argument" "$POSTGRES_CONTAINER:$destination" || return
+                arguments+=("$destination")
+              else
+                arguments+=("$argument")
+              fi
+              previous=$argument
+            done
+            docker exec -i "$POSTGRES_CONTAINER" pg_restore --username=postgres "${arguments[@]}"
+          }
+          export -f pg_dump pg_restore
           age-keygen -o "$RUNNER_TEMP/store-identity"
           export AGE_IDENTITY="$RUNNER_TEMP/store-identity"
           export AGE_RECIPIENT="$(age-keygen -y "$AGE_IDENTITY")"

@@ -18,7 +18,7 @@ empty=$(psql -XAt -v ON_ERROR_STOP=1 -c "select current_database() = '$target' a
 # The application archive contains public's CREATE SCHEMA. The target already owns it.
 toc=$(mktemp)
 trap 'rm -f -- "$toc"' EXIT
-age --decrypt --identity "$AGE_IDENTITY" "$archive" | pg_restore --list |
+age --decrypt --identity "$AGE_IDENTITY" "$archive" | { pg_restore --list; cat > /dev/null; } |
   sed '/ SCHEMA - public /s/^/;/' > "$toc"
 age --decrypt --identity "$AGE_IDENTITY" "$archive" |
   pg_restore --no-owner --exit-on-error --single-transaction --use-list "$toc" --dbname "$target"
