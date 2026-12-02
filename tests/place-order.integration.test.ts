@@ -69,14 +69,19 @@ describe("placeOrder (demo adapter)", () => {
 
     await repos.orders.updateStatus(placed.id, "confirmed", null, "admin:fixture", "confirmed");
     expect((await repos.orders.getById(placed.id))?.inventoryState).toBe("approved");
+    await repos.orders.updateStatus(placed.id, "preparing");
+    await repos.orders.updateStatus(placed.id, "out_for_delivery");
     await repos.orders.updateStatus(placed.id, "delivered");
     expect((await repos.customers.getByPhone("0597000111"))).toMatchObject({ ordersCount: 1, totalSpent: res.data.total });
     expect(await repos.coupons.getByCode("GIFT5")).toMatchObject({ usedCount: 1, reservedCount: 0 });
 
-    await repos.orders.updateStatus(placed.id, "cancelled");
-    expect((await trackOrderAction({}, confirmation)).order?.status).toBe("cancelled");
-    expect((await repos.customers.getByPhone("0597000111"))).toMatchObject({ ordersCount: 0, totalSpent: 0 });
-    expect(await repos.coupons.getByCode("GIFT5")).toMatchObject({ usedCount: 0, reservedCount: 0 });
+    await expect(repos.orders.updateStatus(placed.id, "cancelled")).rejects.toThrow("ORDER_INVALID_TRANSITION");
+    expect(await repos.orders.recordRefund(placed.id,"admin:fixture")).toBe(true);
+    expect(await repos.orders.recordRefund(placed.id,"admin:fixture")).toBe(true);
+    expect(await repos.orders.recordReturn(placed.id,"admin:fixture")).toBe(true);
+    expect((await trackOrderAction({}, confirmation)).order?.status).toBe("delivered");
+    expect((await repos.customers.getByPhone("0597000111"))).toMatchObject({ ordersCount: 1, totalSpent: 0 });
+    expect(await repos.coupons.getByCode("GIFT5")).toMatchObject({ usedCount: 1, reservedCount: 0 });
   });
 
   it("rejects invalid phone and empty cart with field errors", async () => {

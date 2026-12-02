@@ -189,6 +189,8 @@ export const toOrder = (r: Row): Order => ({
   inventoryState: r.inventory_state as Order["inventoryState"],
   completedAt: str(r.completed_at),
   collectedAt: str(r.collected_at),
+  refundedAt: str(r.refunded_at),
+  returnedAt: str(r.returned_at),
   notes: str(r.notes),
   createdAt: String(r.created_at),
   statusHistory: ((r.order_status_history as Row[]) ?? [])

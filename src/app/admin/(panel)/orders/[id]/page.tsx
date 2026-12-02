@@ -8,19 +8,31 @@ import { env } from "@/lib/env";
 import { formatDate, formatPrice } from "@/lib/format";
 import { toInternational } from "@/lib/phone";
 import { getOrderImageUrl } from "@/lib/storefront-images";
-import { FULFILLMENT_LABELS_AR, ORDER_STATUS_LABELS_AR, ORDER_STATUS_VALUES, PAYMENT_METHOD_LABELS_AR } from "@/types/enums";
+import { FULFILLMENT_LABELS_AR, ORDER_STATUS_LABELS_AR, PAYMENT_METHOD_LABELS_AR } from "@/types/enums";
 import { AdminPageTitle, inputCls } from "@/features/admin/components/ui";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
 import { StatusTimeline } from "@/features/orders/components/StatusTimeline";
 import { customerStatusWhatsappMessage } from "@/features/orders/lib/whatsapp-message";
 import { requireAdmin } from "@/features/auth/session";
-import { recordPayment, updateOrderStatus } from "@/features/orders/server/admin-actions";
+import { nextOrderStatuses } from "@/features/orders/lib/status-transitions";
+import { recordAdjustment, recordPayment, updateOrderStatus } from "@/features/orders/server/admin-actions";
 
-export default async function AdminOrderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ inventory?: string }> }) {
+const updateErrors: Record<string,string> = {
+  stale: "تغيّرت حالة الطلب منذ فتح الصفحة. راجعي الحالة الحالية وحاولي مرة ثانية.",
+  stock: "يتعذّر استرجاع الطلب بسبب تغيّر توفر منتج أو عدم كفاية الكمية.",
+  coupon: "يتعذّر استرجاع الطلب بسبب الكوبون أو حد استخدامه.",
+  transition: "هذا الانتقال غير مسموح من الحالة الحالية.",
+  payment: "الطلب محصّل. راجعي الاسترداد المالي قبل الإلغاء.",
+  unknown: "تعذّر تحديث الطلب حالياً. أعيدي المحاولة.",
+};
+
+export default async function AdminOrderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ updateError?: string }> }) {
   const [session, { id }, feedback] = await Promise.all([requireAdmin(), params, searchParams]);
   const order = await getRepos().orders.getById(id);
   if (!order) notFound();
 
+  const error = feedback.updateError ? updateErrors[feedback.updateError] : undefined;
+  const nextStatuses = nextOrderStatuses(order);
   const phoneIntl = toInternational(order.customerPhone);
   const waCustom = `https://wa.me/${phoneIntl}?text=${encodeURIComponent(`مرحباً ${order.customerName} 💜 بخصوص طلبك ${order.orderNumber} من زُمُرّدة:`)}`;
 
@@ -86,7 +98,9 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
         <aside className="space-y-6">
           <section className="card space-y-4 p-5">
             <div className="flex items-center justify-between"><h2 className="font-heading font-bold">الحالة</h2><OrderStatusBadge status={order.status} /></div>
-            {feedback.inventory === "conflict" && <p role="alert" className="text-danger">تعذّر تعديل الطلب بسبب المخزون أو صلاحية الكوبون.</p>}
+            {typeof error === "string" && <p role="alert" className="text-danger">{error}</p>}
+            {order.inventoryState === "legacy" && (order.status === "cancelled" || order.returnedAt) &&
+              <p className="text-sm text-muted">طلب تاريخي. طابقي الكمية الفعلية يدويًا مع سجل المخزون.</p>}
             <AdvanceOrder order={order} />
             {order.paymentMethod === "bank_transfer" && order.status !== "cancelled" && (
               order.collectedAt ? <p className="text-sm text-success">تم تسجيل استلام التحويل</p>
@@ -95,14 +109,35 @@ export default async function AdminOrderDetail({ params, searchParams }: { param
                     <button className="btn-secondary">تأكيد استلام التحويل</button>
                   </form>
             )}
-            <form action={updateOrderStatus} className="space-y-2">
+            {session.role === "admin" && <>
+              {order.refundedAt ? <p className="text-sm text-muted">تم تسجيل الاسترداد المالي</p> :
+                order.collectedAt && <details>
+                  <summary className="cursor-pointer text-sm text-primary">تسجيل استرداد كامل</summary>
+                  <form action={recordAdjustment}>
+                    <input type="hidden" name="id" value={order.id} />
+                    <p className="text-sm">سجّلي العملية بعد إرجاع المبلغ فعليًا للزبون.</p>
+                    <button name="kind" value="refund" className="btn-secondary">تأكيد تسجيل الاسترداد</button>
+                  </form>
+                </details>}
+              {order.returnedAt ? <p className="text-sm text-muted">تم تسجيل المرتجع</p> :
+                order.status === "delivered" && <details>
+                  <summary className="cursor-pointer text-sm text-primary">تسجيل مرتجع كامل</summary>
+                  <form action={recordAdjustment}>
+                    <input type="hidden" name="id" value={order.id} />
+                    <p className="text-sm">أكّدي بعد استلام كل القطع الصالحة للإرجاع للمخزون.</p>
+                    <button name="kind" value="return" className="btn-secondary">تأكيد استلام المرتجع</button>
+                  </form>
+                </details>}
+            </>}
+            {nextStatuses.length > 0 && <form action={updateOrderStatus} className="space-y-2">
               <input type="hidden" name="id" value={order.id} />
-              <select name="status" defaultValue={order.status} className={inputCls} aria-label="الحالة الجديدة">
-                {ORDER_STATUS_VALUES.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS_AR[s]}</option>)}
+              <input type="hidden" name="expected" value={order.status} />
+              <select name="status" defaultValue={nextStatuses[0]} className={inputCls} aria-label="الحالة الجديدة">
+                {nextStatuses.map((s) => <option key={s} value={s}>{ORDER_STATUS_LABELS_AR[s]}</option>)}
               </select>
               <input name="note" placeholder="ملاحظة (اختياري)" className={inputCls} />
               <button className="btn-primary w-full !py-2">تحديث الحالة</button>
-            </form>
+            </form>}
 
             <div className="space-y-2 border-t border-primary/10 pt-3">
               <p className="text-xs font-bold text-muted">إشعار الزبون عبر واتساب:</p>

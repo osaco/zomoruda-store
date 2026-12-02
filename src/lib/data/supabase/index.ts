@@ -143,6 +143,9 @@ export function createSupabaseRepositories(): Repositories {
     banners: crud(db, "banners", toBanner, fromBanner),
     coupons: {
       ...coupons,
+      async remove(id) {
+        check(await db().from("coupons").update({ is_active: false }).eq("id", id));
+      },
       async getByCode(code) {
         const data = check(await db().from("coupons").select("*").eq("code", code.trim().toUpperCase()).maybeSingle());
         return data ? toCoupon(data as Row) : null;
@@ -244,6 +247,9 @@ export function createSupabaseRepositories(): Repositories {
       },
     },
     customers: {
+      async upcoming(page) {
+        return check(await db().rpc("upcoming_customer_occasions", { p_page: page }));
+      },
       async list(query = {}) {
         const page = query.page ?? 1;
         const perPage = query.perPage ?? 20;
@@ -364,6 +370,12 @@ export function createSupabaseRepositories(): Repositories {
       async recordPayment(id, actor) {
         return Boolean(check(await db().rpc("record_order_payment", { p_id: id, p_by: actor })));
       },
+      async recordRefund(id, actor) {
+        return Boolean(check(await db().rpc("record_order_refund", { p_id: id, p_by: actor })));
+      },
+      async recordReturn(id, actor) {
+        return Boolean(check(await db().rpc("record_order_return", { p_id: id, p_by: actor })));
+      },
       async confirmNewOrder(id) {
         const confirmed = check(await db().rpc("confirm_new_customer_order", { p_id: id }));
         return confirmed ? this.getById(id) : null;
@@ -377,7 +389,6 @@ export function createSupabaseRepositories(): Repositories {
           p_by: by,
         });
         if (result.error) {
-          if (result.error.message.includes("ORDER_STOCK_CONFLICT")) return null;
           throw new Error(`Supabase: ${result.error.message}`);
         }
         return result.data ? this.getById(String(result.data)) : null;

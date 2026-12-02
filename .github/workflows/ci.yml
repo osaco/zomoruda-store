@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, round2-responsive]
+    branches: [main, round2-responsive, codex/commercial-review]
 
 jobs:
   verify:
@@ -52,7 +52,9 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/db/legacy-verify.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/limits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/lifecycle-corrections.sql
           bash tests/db/concurrent.sh
+          bash tests/db/expiry-race.sh
       - name: Restore an application archive into a fresh fixture
         run: |
           pg_dump -Fc -n public -n private -f "$RUNNER_TEMP/store.dump"

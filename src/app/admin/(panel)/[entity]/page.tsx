@@ -56,13 +56,13 @@ export default async function EntityPage({ params, searchParams }: { params: Pro
             {columns.map((c) => <Td key={c.name}>{entity === "coupons" && c.name === "value"
               ? `${item.value}${item.type === "fixed" ? " ₪" : "%"}`
               : c.type === "date" && typeof item[c.name] === "string" ? storeDateInput(String(item[c.name])) : cell(item, c.name, c.type)}</Td>)}
-            {entity === "coupons" && <Td>{item.usedCount ?? 0}{item.usageLimit != null ? ` / ${item.usageLimit}` : ""}</Td>}
+            {entity === "coupons" && <Td>{item.usedCount ?? 0}{item.usageLimit != null ? ` / ${item.usageLimit}` : ""}{Number(item.reservedCount) > 0 && ` · محجوز ${item.reservedCount}`}</Td>}
             <Td className="flex gap-3">
               <Link href={`/admin/${entity}?edit=${item.id}`} className="text-primary">تعديل</Link>
               <form action={deleteEntity}>
                 <input type="hidden" name="_entity" value={entity} />
                 <input type="hidden" name="_id" value={item.id} />
-                <button className="text-danger">حذف</button>
+                <button className="text-danger">{entity === "coupons" ? "أرشفة" : "حذف"}</button>
               </form>
             </Td>
           </tr>

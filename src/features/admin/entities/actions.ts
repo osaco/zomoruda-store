@@ -38,7 +38,10 @@ export async function saveEntity(_: EntityFormState, form: FormData): Promise<En
       await repo.create((entity === "coupons" ? { ...parsed.data, usedCount: 0 } : parsed.data) as never);
     }
   } catch (e) {
-    return { error: e instanceof Error ? e.message : "تعذّر الحفظ" };
+    const message = e instanceof Error ? e.message : "";
+    if (message.includes("COUPON_LIMIT_CONFLICT")) return { error: "حد الاستخدام أقل من العدد المستخدم والمحجوز." };
+    if (message.includes("COUPON_CODE_IN_USE")) return { error: "هذا الرمز مرتبط بطلبات. أرشفيه لإنشاء رمز جديد." };
+    return { error: "تعذّر الحفظ" };
   }
   await invalidatePublicCatalog();
   revalidatePath("/", "layout");

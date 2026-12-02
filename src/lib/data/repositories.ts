@@ -132,6 +132,7 @@ export interface CouponRepository extends CrudRepository<Coupon> {
 }
 
 export interface CustomerRepository {
+  upcoming(page: number): Promise<Paginated<import("@/features/crm/lib/segments").UpcomingDate>>;
   list(query?: CustomerQuery): Promise<Paginated<Customer>>;
   getById(id: Id): Promise<Customer | null>;
   getByPhone(phone: string): Promise<Customer | null>;
@@ -155,6 +156,8 @@ export interface OrderRepository {
   list(query?: OrderQuery): Promise<Paginated<Order>>;
   all(query?: Pick<OrderQuery, "from" | "to" | "status">, batch?: { offset: number; size: number }): Promise<Order[]>;
   recordPayment(id: Id, actor: string): Promise<boolean>;
+  recordRefund(id: Id, actor: string): Promise<boolean>;
+  recordReturn(id: Id, actor: string): Promise<boolean>;
   confirmNewOrder(id: Id): Promise<Order | null>;
   updateStatus(id: Id, status: OrderStatus, note?: string | null, by?: string | null, expected?: OrderStatus): Promise<Order | null>;
 }

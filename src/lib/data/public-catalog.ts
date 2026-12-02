@@ -14,7 +14,8 @@ export async function invalidatePublicCatalog() {
       method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({ tags: [tag] }), signal: AbortSignal.timeout(3000), cache: "no-store",
     });
-    if (!result.ok) throw new Error("purge failed");
+    const payload = await result.json() as { success?: boolean };
+    if (!result.ok || payload.success !== true) throw new Error("purge failed");
   } catch { console.warn("[catalog] Cache purge unavailable; cached data expires within 60 seconds"); }
 }
 

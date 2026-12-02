@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zomoruda-store-staging",
+  "main": "cloudflare-worker.mjs",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "r2_buckets": [{ "binding": "CATALOG_MEDIA", "bucket_name": "zomoruda-store-staging-catalog" }],
+  "vars": { "ZOMORUDA_HOSTED": "1" },
+  "secrets": {
+    "required": ["SUPABASE_SERVICE_ROLE_KEY", "AUTH_SECRET", "CRON_SECRET", "ADMIN_LOGIN_PASSWORD"]
+  },
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

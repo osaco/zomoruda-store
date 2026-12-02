@@ -11,10 +11,6 @@ function constantTimeEqual(left: string, right: string): boolean {
   return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes);
 }
 
-/**
- * Daily Vercel cron. A tiny query keeps the free Supabase project from
- * being paused for inactivity.
- */
 export async function GET(request: Request) {
   const expectedAuthorization = serverEnv.CRON_SECRET ? `Bearer ${serverEnv.CRON_SECRET}` : "";
   const authorization = request.headers.get("authorization") ?? "";
@@ -26,14 +22,18 @@ export async function GET(request: Request) {
   }
   if (!isSupabaseConfigured) return NextResponse.json({ ok: true, mode: "demo" });
   try {
-    const [{ data: expiredOrders, error }, counters] = await Promise.all([
-      supabaseAdmin().rpc("expire_unconfirmed_orders"),
-      supabaseAdmin().rpc("prune_temporary_counters"),
-    ]);
-    if (error || counters.error) throw error ?? counters.error;
     const storage = supabaseAdmin();
     const expiredHolds = await storage.rpc("expire_held_orders");
     if (expiredHolds.error) throw expiredHolds.error;
+    if (new URL(request.url).searchParams.get("holdsOnly") === "1") {
+      if (Number(expiredHolds.data ?? 0) > 0) await invalidatePublicCatalog();
+      return NextResponse.json({ ok: true, expiredOrders: Number(expiredHolds.data ?? 0) });
+    }
+    const [{ data: expiredOrders, error }, counters] = await Promise.all([
+      storage.rpc("expire_unconfirmed_orders"),
+      storage.rpc("prune_temporary_counters"),
+    ]);
+    if (error || counters.error) throw error ?? counters.error;
     if (Number(expiredOrders ?? 0) + Number(expiredHolds.data ?? 0) > 0) await invalidatePublicCatalog();
     const unclaimed = await storage.rpc("unclaimed_uploads");
     if (unclaimed.error) throw unclaimed.error;

@@ -11,5 +11,5 @@ export default defineConfig({
       "server-only": path.resolve(projectRoot, "tests/server-only-stub.ts"),
     },
   },
-  test: { include: ["tests/**/*.test.ts"], server: { deps: { inline: [/next/] } }, environment: "node" },
+  test: { include: ["tests/**/*.test.ts", "tests/**/*.test.mjs"], server: { deps: { inline: [/next/] } }, environment: "node" },
 });

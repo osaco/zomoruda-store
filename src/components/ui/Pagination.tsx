@@ -7,11 +7,13 @@ export function Pagination({
   pageCount,
   basePath,
   params,
+  param = "page",
 }: {
   page: number;
   pageCount: number;
   basePath: string;
   params: Record<string, string | string[] | undefined>;
+  param?: string;
 }) {
   if (pageCount <= 1) return null;
   const href = (p: number) => {
@@ -20,12 +22,14 @@ export function Pagination({
       const first = Array.isArray(value) ? value[0] : value;
       if (first) next.set(key, first);
     }
-    next.set("page", String(p));
+    next.set(param, String(p));
     return `${basePath}?${next.toString()}`;
   };
+  const pages = [...new Set([1, page - 2, page - 1, page, page + 1, page + 2, pageCount])]
+    .filter(p => p >= 1 && p <= pageCount).sort((a,b) => a-b);
   return (
     <nav aria-label="الصفحات" className="mt-8 flex flex-wrap justify-center gap-2">
-      {Array.from({ length: pageCount }, (_, i) => i + 1).map((p) => (
+      {pages.map((p) => (
         <Link
           key={p}
           href={href(p)}

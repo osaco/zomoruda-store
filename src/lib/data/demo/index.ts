@@ -3,6 +3,8 @@
  * State lives on globalThis so it survives hot reloads in development.
  * On serverless hosts it resets on cold start — fine for demos, not for production.
  */
+import { upcomingDates } from "@/features/crm/lib/segments";
+import { nextOrderStatuses } from "@/features/orders/lib/status-transitions";
 import type { Customer, Id, Order, Product } from "@/types/db";
 import { summarizeSales } from "@/features/reports/lib/analytics";
 import { formatOrderNumber } from "@/lib/pricing";
@@ -161,6 +163,10 @@ export function createDemoRepositories(): Repositories {
     banners: crud("banners", "ban"),
     coupons: {
       ...crud("coupons", "cpn"),
+      async remove(id) {
+        const coupon = state().coupons.find(item => item.id === id);
+        if (coupon) coupon.isActive = false;
+      },
       async getByCode(code) {
         const normalized = code.trim().toUpperCase();
         return clone(state().coupons.find((c) => c.code.toUpperCase() === normalized) ?? null);
@@ -240,6 +246,7 @@ export function createDemoRepositories(): Repositories {
       },
     },
     customers: {
+      async upcoming(page) { return paginate(upcomingDates(state().customers),page,12); },
       async list(query = {}) {
         const term = query.search?.trim();
         const list = state()
@@ -397,10 +404,34 @@ export function createDemoRepositories(): Repositories {
         }
         return true;
       },
+      async recordRefund(id) {
+        const order = state().orders.find(o => o.id === id);
+        if (!order?.collectedAt) return false;
+        if (order.refundedAt) return true;
+        order.refundedAt = now();
+        const customer = state().customers.find(c => c.id === order.customerId);
+        if (customer && order.status === "delivered") customer.totalSpent = Math.max(0,customer.totalSpent-order.total);
+        return true;
+      },
+      async recordReturn(id) {
+        const order = state().orders.find(o => o.id === id);
+        if (order?.status !== "delivered") return false;
+        if (order.returnedAt) return true;
+        for (const item of order.items) {
+          const product = state().products.find(p => p.id === item.productId);
+          if (!product || product.availability === "made_to_order") continue;
+          product.physicalStock = (product.physicalStock ?? product.stockQty) + item.quantity;
+          product.stockQty += item.quantity;
+          product.stockVersion = (product.stockVersion ?? 0)+1;
+        }
+        order.returnedAt = now();
+        return true;
+      },
       async updateStatus(id, status, note = null, by = null, expected) {
         const s = state();
         const order = s.orders.find(o => o.id === id);
         if (!order || (expected && order.status !== expected)) return null;
+        if (order.status !== status && !nextOrderStatuses(order).includes(status)) throw new Error("ORDER_INVALID_TRANSITION");
         const prior = order.inventoryState ?? "legacy";
         const target = status === "cancelled" ? "released"
           : prior === "approved" || (prior === "legacy" && order.status !== "cancelled") ? prior

@@ -195,6 +195,8 @@ export type Order = {
   inventoryState?: "legacy" | "held" | "approved" | "released";
   completedAt?: string | null;
   collectedAt?: string | null;
+  refundedAt?: string | null;
+  returnedAt?: string | null;
   notes: string | null;
   createdAt: string;
   statusHistory: OrderStatusHistory[];

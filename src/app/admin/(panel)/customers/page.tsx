@@ -6,27 +6,32 @@ import { toInternational } from "@/lib/phone";
 import { Pagination } from "@/components/ui/Pagination";
 import { Badge } from "@/components/ui/Badge";
 import { AdminPageTitle, inputCls, Table, Td } from "@/features/admin/components/ui";
-import { SEGMENT_LABELS_AR, segmentOf, upcomingDates } from "@/features/crm/lib/segments";
+import { requireAdmin } from "@/features/auth/session";
+import { SEGMENT_LABELS_AR, segmentOf } from "@/features/crm/lib/segments";
 
 export const metadata = { title: "الزبائن" };
 
-export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ q?: string; page?: string }> }) {
+function pageNumber(raw?: string) {
+  return /^\d{1,8}$/.test(raw ?? "") ? Math.max(1, Number(raw)) : 1;
+}
+
+export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; occasions?: string }> }) {
+  await requireAdmin();
   const sp = await searchParams;
   const repos = getRepos();
-  const [result, all] = await Promise.all([
-    repos.customers.list({ search: sp.q, page: Number(sp.page) || 1 }),
-    repos.customers.list({ perPage: 5000 }),
+  const [result, upcoming] = await Promise.all([
+    repos.customers.list({ search: sp.q, page: pageNumber(sp.page) }),
+    repos.customers.upcoming(pageNumber(sp.occasions)),
   ]);
-  const upcoming = upcomingDates(all.items, 30);
 
   return (
     <>
       <AdminPageTitle title="الزبائن" />
-      {upcoming.length > 0 && (
+      {upcoming.items.length > 0 && (
         <section className="card mb-6 p-5">
           <h2 className="mb-3 flex items-center gap-2 font-heading font-bold"><Cake className="h-5 w-5 text-accent" /> مناسبات خلال 30 يوم</h2>
           <ul className="grid gap-2 sm:grid-cols-2">
-            {upcoming.map(({ customer, kind, inDays }) => (
+            {upcoming.items.map(({ customer, kind, inDays }) => (
               <li key={`${customer.id}-${kind}`} className="flex items-center justify-between rounded-input bg-primary-light/40 px-3 py-2 text-sm">
                 <span><Link href={`/admin/customers/${customer.id}`} className="font-bold">{customer.name}</Link> — {kind === "birthday" ? "عيد ميلاد" : "ذكرى زواج"} {inDays === 0 ? "اليوم 🎉" : `بعد ${inDays} يوم`}</span>
                 <a
@@ -35,6 +40,8 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
               </li>
             ))}
           </ul>
+          <Pagination page={upcoming.page} pageCount={upcoming.pageCount} basePath="/admin/customers"
+            param="occasions" params={{ q: sp.q, page: sp.page }} />
         </section>
       )}
       <form className="mb-4 flex gap-2"><input name="q" defaultValue={sp.q} placeholder="بحث بالاسم أو الجوال" className={inputCls} /><button className="btn-secondary !py-2">بحث</button></form>
@@ -52,7 +59,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
           );
         })}
       </Table>
-      <Pagination page={result.page} pageCount={result.pageCount} basePath="/admin/customers" params={{ q: sp.q }} />
+      <Pagination page={result.page} pageCount={result.pageCount} basePath="/admin/customers" params={{ q: sp.q, occasions: sp.occasions }} />
     </>
   );
 }
