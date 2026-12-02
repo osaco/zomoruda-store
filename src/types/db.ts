@@ -69,6 +69,10 @@ export type Product = {
   compareAtPrice: number | null;
   categoryId: Id;
   stockQty: number;
+  physicalStock?: number;
+  reservedStock?: number;
+  stockVersion?: number;
+  stockPolicy?: Availability;
   availability: Availability;
   isFeatured: boolean;
   isNew: boolean;
@@ -112,6 +116,7 @@ export type Coupon = {
   maxDiscount: number | null;
   usageLimit: number | null;
   usedCount: number;
+  reservedCount?: number;
   startsAt: string | null;
   endsAt: string | null;
   isActive: boolean;
@@ -187,6 +192,9 @@ export type Order = {
   paymentMethod: PaymentMethod;
   receiptPath: string | null;
   status: OrderStatus;
+  inventoryState?: "legacy" | "held" | "approved" | "released";
+  completedAt?: string | null;
+  collectedAt?: string | null;
   notes: string | null;
   createdAt: string;
   statusHistory: OrderStatusHistory[];

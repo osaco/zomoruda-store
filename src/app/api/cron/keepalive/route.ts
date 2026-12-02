@@ -1,3 +1,4 @@
+import { invalidatePublicCatalog } from "@/lib/data/public-catalog";
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -31,6 +32,9 @@ export async function GET(request: Request) {
     ]);
     if (error || counters.error) throw error ?? counters.error;
     const storage = supabaseAdmin();
+    const expiredHolds = await storage.rpc("expire_held_orders");
+    if (expiredHolds.error) throw expiredHolds.error;
+    if (Number(expiredOrders ?? 0) + Number(expiredHolds.data ?? 0) > 0) await invalidatePublicCatalog();
     const unclaimed = await storage.rpc("unclaimed_uploads");
     if (unclaimed.error) throw unclaimed.error;
     const paths = (unclaimed.data as { path: string }[]).map(row => row.path);
@@ -42,7 +46,7 @@ export async function GET(request: Request) {
       ok: true,
       mode: "supabase",
       attachmentsRemoved: paths.length,
-      expiredOrders: Number(expiredOrders ?? 0),
+      expiredOrders: Number(expiredOrders ?? 0) + Number(expiredHolds.data ?? 0),
       at: new Date().toISOString(),
     });
   } catch {

@@ -7,6 +7,7 @@ export type TopProduct = { productId: string; nameAr: string; quantity: number; 
 
 export type SalesSummary = {
   revenue: number;
+  collectedRevenue: number;
   orders: number;
   averageOrder: number;
   byDay: DayPoint[];
@@ -17,7 +18,7 @@ export type SalesSummary = {
 const dayKey = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Gaza", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
 
-/** Revenue counts every order that isn't cancelled. Pure + unit-tested. */
+/** Completed sales and actual collection dates are independent. */
 export function summarizeSales(orders: Order[], days = 30, now = new Date()): SalesSummary {
   const byStatus = { new: 0, confirmed: 0, preparing: 0, out_for_delivery: 0, delivered: 0, cancelled: 0 } as Record<OrderStatus, number>;
   const points = new Map<string, DayPoint>();
@@ -27,14 +28,17 @@ export function summarizeSales(orders: Order[], days = 30, now = new Date()): Sa
   }
   const products = new Map<string, TopProduct>();
   let revenue = 0;
+  let collectedRevenue = 0;
   let count = 0;
 
   for (const order of orders) {
-    byStatus[order.status] += 1;
-    if (order.status === "cancelled") continue;
+    if (points.has(dayKey(order.createdAt))) byStatus[order.status] += 1;
+    if (order.collectedAt && points.has(dayKey(order.collectedAt))) collectedRevenue += order.total;
+    const completed = order.completedAt ?? order.createdAt;
+    if (order.status !== "delivered" || !points.has(dayKey(completed))) continue;
     revenue += order.total;
     count += 1;
-    const point = points.get(dayKey(order.createdAt));
+    const point = points.get(dayKey(completed));
     if (point) {
       point.revenue = roundMoney(point.revenue + order.total);
       point.orders += 1;
@@ -49,6 +53,7 @@ export function summarizeSales(orders: Order[], days = 30, now = new Date()): Sa
 
   return {
     revenue: roundMoney(revenue),
+    collectedRevenue: roundMoney(collectedRevenue),
     orders: count,
     averageOrder: count ? roundMoney(revenue / count) : 0,
     byDay: [...points.values()],

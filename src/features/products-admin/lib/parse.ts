@@ -104,7 +104,7 @@ export function toProductInput(form: FormData): { ok: true; data: ProductInput }
     ok: true,
     data: {
       ...v,
-      availability: v.availability === "in_stock" && v.stockQty === 0 ? "out_of_stock" : v.availability,
+      availability: v.availability,
       giftBoxProductIds: v.isGiftBox && form.get("boxContentsMode") === "selected"
         ? [...new Set(form.getAll("giftBoxProductIds").map(String))]
         : null,

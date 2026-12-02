@@ -60,30 +60,23 @@ describe("placeOrder (demo adapter)", () => {
     expect(order?.items[0].itemNote).toBe("تغليف بسيط");
     expect(decodeURIComponent(res.data.whatsappUrl)).toContain("تغليف بسيط");
     expect(decodeURIComponent(res.data.whatsappUrl)).toContain("سلسال بالاسم × 2");
-    expect((await repos.products.getById(product.id))!.stockQty).toBe(stockBefore - 2);
-    expect((await repos.customers.getByPhone("0597000111"))!.ordersCount).toBe(1);
-    expect((await repos.coupons.getByCode("GIFT5"))!.usedCount).toBe(1);
+    const placed = (await repos.orders.getByNumber(res.data.orderNumber))!;
+    expect(placed.inventoryState).toBe("held");
+    expect((await repos.products.getById(product.id))!.stockQty).toBe(stockBefore); // Made to order.
+    expect((await repos.customers.getByPhone("0597000111"))!.ordersCount).toBe(0);
+    expect(await repos.coupons.getByCode("GIFT5")).toMatchObject({ usedCount: 0, reservedCount: 1 });
     expect(await findOrderForTracking(res.data.orderNumber, "0599999999")).toBeNull();
 
-    const placed = await repos.orders.getByNumber(res.data.orderNumber);
-    expect(placed).not.toBeNull();
-    const soldAfterOrder = (await repos.products.getById(product.id))!.soldCount;
+    await repos.orders.updateStatus(placed.id, "confirmed", null, "admin:fixture", "confirmed");
+    expect((await repos.orders.getById(placed.id))?.inventoryState).toBe("approved");
+    await repos.orders.updateStatus(placed.id, "delivered");
+    expect((await repos.customers.getByPhone("0597000111"))).toMatchObject({ ordersCount: 1, totalSpent: res.data.total });
+    expect(await repos.coupons.getByCode("GIFT5")).toMatchObject({ usedCount: 1, reservedCount: 0 });
 
-    // Cancellation: restores stock, decrements CRM stats and coupon
-    await repos.orders.updateStatus(placed!.id, "cancelled");
+    await repos.orders.updateStatus(placed.id, "cancelled");
     expect((await trackOrderAction({}, confirmation)).order?.status).toBe("cancelled");
-    expect((await repos.products.getById(product.id))!.stockQty).toBe(stockBefore);
-    expect((await repos.products.getById(product.id))!.soldCount).toBe(soldAfterOrder - 2);
-    expect((await repos.customers.getByPhone("0597000111"))!.ordersCount).toBe(0);
-    expect((await repos.customers.getByPhone("0597000111"))!.totalSpent).toBe(0);
-    expect((await repos.coupons.getByCode("GIFT5"))!.usedCount).toBe(0);
-
-    // Reactivation: re-deducts stock, restores CRM stats and coupon
-    await repos.orders.updateStatus(placed!.id, "new");
-    expect((await repos.products.getById(product.id))!.stockQty).toBe(stockBefore - 2);
-    expect((await repos.customers.getByPhone("0597000111"))!.ordersCount).toBe(1);
-    expect((await repos.customers.getByPhone("0597000111"))!.totalSpent).toBe(res.data.total);
-    expect((await repos.coupons.getByCode("GIFT5"))!.usedCount).toBe(1);
+    expect((await repos.customers.getByPhone("0597000111"))).toMatchObject({ ordersCount: 0, totalSpent: 0 });
+    expect(await repos.coupons.getByCode("GIFT5")).toMatchObject({ usedCount: 0, reservedCount: 0 });
   });
 
   it("rejects invalid phone and empty cart with field errors", async () => {
@@ -171,9 +164,9 @@ describe("placeOrder (demo adapter)", () => {
         items: [{ productId: product.id, quantity: 1, options: [] }],
       });
       if (i < 10) expect(result).toMatchObject({ ok: true, data: { whatsappUrl: expect.stringContaining("wa.me/15551234567") } });
-      else expect(result).toMatchObject({ ok: false, error: "تم استخدام الكود بالكامل" });
+      else expect(result).toMatchObject({ ok: false, error: "استخدامات الكود المتبقية محجوزة لطلبات قيد المعالجة" });
     }
-    expect((await repos.coupons.getByCode("TENONLY"))?.usedCount).toBe(10);
+    expect((await repos.coupons.getByCode("TENONLY"))?.reservedCount).toBe(10);
   });
 
 });

@@ -10,9 +10,12 @@ const order = (over: Partial<Order>): Order => ({
 });
 
 describe("summarizeSales", () => {
-  it("excludes cancelled orders from revenue", () => {
-    const s = summarizeSales([order({}), order({ status: "cancelled" })], 7, new Date("2026-10-27T12:00:00Z"));
+  it("separates pending orders, delivered sales and actual receipt of payment", () => {
+    const s = summarizeSales([order({}), order({ status: "cancelled" }),
+      order({ status: "confirmed", paymentMethod: "bank_transfer", collectedAt: "2026-10-27T09:00:00Z", total: 30 })], 7, new Date("2026-10-27T12:00:00Z"));
     expect(s.revenue).toBe(110);
+    expect(s.collectedRevenue).toBe(30);
+    expect(s.byStatus.confirmed).toBe(1);
     expect(s.orders).toBe(1);
     expect(s.byStatus.cancelled).toBe(1);
     expect(s.topProducts[0]).toMatchObject({ productId: "p1", quantity: 2, revenue: 100 });

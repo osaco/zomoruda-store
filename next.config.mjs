@@ -18,7 +18,7 @@ const nextConfig = {
     unoptimized: process.env.NEXT_PRIVATE_STANDALONE === "true",
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
-      ...(mediaOrigin ? [{ protocol: "https", hostname: new URL(mediaOrigin).hostname, pathname: "/catalog/**" }] : []),
+      ...(mediaOrigin ? [{ protocol: "https", hostname: new URL(mediaOrigin).hostname, pathname: "/catalog/**" }, { protocol: "https", hostname: new URL(mediaOrigin).hostname, pathname: "/legacy/**" }] : []),
       { protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" },
       // Demo data intentionally uses this image host until the merchant uploads
       // store photography. Keeping it explicit avoids accepting arbitrary URLs.

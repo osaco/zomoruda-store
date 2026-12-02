@@ -12,10 +12,10 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const [summary, latest, products] = await Promise.all([
     repos.orders.salesSummary(30),
     repos.orders.list({ perPage: 8 }),
-    repos.products.list({ perPage: 200, includeInactive: true }),
+    repos.products.lowStock(),
   ]);
-  const lowStock = products.items.filter((p) => p.availability === "in_stock" && p.stockQty <= 5);
-  const pending = summary.byStatus.new + summary.byStatus.confirmed + summary.byStatus.preparing;
+  const lowStock = products;
+  const pending = summary.byStatus.new + summary.byStatus.confirmed + summary.byStatus.preparing + summary.byStatus.out_for_delivery;
 
   return (
     <>
@@ -23,7 +23,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       <AdminPageTitle title="نظرة عامة" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="مبيعات آخر 30 يوم" value={formatPrice(summary.revenue)} icon={Banknote} />
-        <StatCard label="عدد الطلبات" value={String(summary.orders)} icon={ShoppingCart} />
+        <StatCard label="الطلبات المكتملة" value={String(summary.orders)} icon={ShoppingCart} />
         <StatCard label="متوسط الطلب" value={formatPrice(summary.averageOrder)} icon={TrendingUp} />
         <StatCard label="بانتظار التنفيذ" value={String(pending)} icon={Clock} hint={`${summary.byStatus.new} جديد`} />
       </div>

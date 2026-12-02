@@ -6,7 +6,8 @@ import { env, isSupabaseConfigured } from "@/lib/env";
 import { serverEnv } from "@/lib/server-env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sign } from "@/lib/signing";
-import { parseAdminSessionCookie } from "./session-cookie";
+import { adminTotpSecret } from "./totp";
+import { parseAdminSessionCookie, standaloneCredentialVersion } from "./session-cookie";
 
 export const SESSION_COOKIE = "zm_admin";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -20,14 +21,15 @@ export function getStandaloneAdminUsername() {
 }
 
 export async function createSession(email: string, role: AdminRole, authProvider: AdminSession["authProvider"] = "supabase") {
+  const maxAge = authProvider === "standalone" && adminTotpSecret() ? 60 * 60 * 12 : MAX_AGE;
   const payload = Buffer.from(JSON.stringify({ email, role, authProvider,
-    credentialVersion: authProvider === "standalone" ? sign("admin-credential:" + (serverEnv.ADMIN_LOGIN_PASSWORD ?? serverEnv.ADMIN_DEMO_PASSWORD)) : undefined, exp: Date.now() + MAX_AGE * 1000 })).toString("base64url");
+    credentialVersion: authProvider === "standalone" ? standaloneCredentialVersion() : undefined, exp: Date.now() + maxAge * 1000 })).toString("base64url");
   (await cookies()).set(SESSION_COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: MAX_AGE,
+    maxAge,
   });
 }
 

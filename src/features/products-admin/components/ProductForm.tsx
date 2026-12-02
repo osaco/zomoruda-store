@@ -73,11 +73,13 @@ export function ProductForm({ product, categories, occasions, fillings }: { fill
             </select>
           </Field>
           <Field label="التوفر">
-            <select name="availability" defaultValue={product?.availability ?? "in_stock"} className={inputCls}>
+            <select name="availability" defaultValue={product?.stockPolicy ?? product?.availability ?? "in_stock"} className={inputCls}>
               {AVAILABILITY_VALUES.map((a) => <option key={a} value={a}>{AVAILABILITY_LABELS_AR[a]}</option>)}
             </select>
           </Field>
-          <Field label="الكمية في المخزون"><input name="stockQty" type="number" min={0} defaultValue={product?.stockQty ?? 10} className={inputCls} /></Field>
+          {product && <input type="hidden" name="stockVersion" value={product.stockVersion ?? 0} />}
+          <Field label="الكمية الفعلية"><input name="stockQty" type="number" min={0} defaultValue={product?.physicalStock ?? product?.stockQty ?? 10} className={inputCls} /></Field>
+          {product && <p className="text-sm text-muted">المحجوز {product.reservedStock ?? 0} · المتاح {product.stockQty}</p>}
         </div>
         <div className="card space-y-2 p-5">
           <p className="text-sm font-bold">المناسبات</p>

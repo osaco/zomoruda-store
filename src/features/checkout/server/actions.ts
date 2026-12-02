@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { invalidatePublicCatalog } from "@/lib/data/public-catalog";
 import { revalidatePath } from "next/cache";
 import { getRepos } from "@/lib/data";
 import { env } from "@/lib/env";
@@ -108,6 +109,7 @@ export async function placeOrder(raw: unknown): Promise<Result<PlacedOrder>> {
     );
     if (!order) return fail("تغيّر المخزون أو انتهت صلاحية الكوبون أثناء إتمام الطلب. راجعي السلة وحاولي مرة أخرى.");
 
+    await invalidatePublicCatalog();
     revalidatePath("/admin", "layout");
     return confirmation(order, settings.orderWhatsappNumber);
   } catch (error) {

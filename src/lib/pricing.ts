@@ -38,7 +38,7 @@ export function calculateDiscount(coupon: Coupon | null, subtotal: number, now =
   if (!coupon || !coupon.isActive) return 0;
   if (coupon.startsAt && new Date(coupon.startsAt) > now) return 0;
   if (coupon.endsAt && new Date(coupon.endsAt) < now) return 0;
-  if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) return 0;
+  if (coupon.usageLimit !== null && coupon.usedCount + (coupon.reservedCount ?? 0) >= coupon.usageLimit) return 0;
   if (coupon.minOrder !== null && subtotal < coupon.minOrder) return 0;
 
   const raw = coupon.type === "fixed" ? coupon.value : (subtotal * coupon.value) / 100;

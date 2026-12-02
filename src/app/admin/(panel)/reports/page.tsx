@@ -31,10 +31,11 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <a href="/admin/reports/export?type=customers" className="btn-secondary !py-2 text-sm"><Download className="h-4 w-4" /> الزبائن CSV</a>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="المبيعات" value={formatPrice(s.revenue)} icon={Banknote} />
-        <StatCard label="الطلبات" value={String(s.orders)} icon={ShoppingCart} />
+        <StatCard label="المبيعات المكتملة" value={formatPrice(s.revenue)} icon={Banknote} />
+        <StatCard label="الطلبات المكتملة" value={String(s.orders)} icon={ShoppingCart} />
         <StatCard label="متوسط الطلب" value={formatPrice(s.averageOrder)} icon={TrendingUp} />
       </div>
+      <p className="mt-4 text-sm font-bold">الإيراد المحصّل {formatPrice(s.collectedRevenue)}</p>
       <section className="card mt-6 p-5"><SalesChart data={s.byDay} /></section>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section>

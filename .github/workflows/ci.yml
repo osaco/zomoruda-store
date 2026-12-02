@@ -31,7 +31,7 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17
+        image: postgres:16
         env:
           POSTGRES_PASSWORD: fixture
         ports: ["5432:5432"]
@@ -45,9 +45,14 @@ jobs:
       - name: Apply migrations and check permissions and quotas
         run: |
           psql -X -v ON_ERROR_STOP=1 -f tests/db/bootstrap.sql
-          for sql in supabase/migrations/*.sql; do psql -X -v ON_ERROR_STOP=1 -1 -f "$sql"; done
+          for sql in supabase/migrations/*.sql; do
+            if [[ "$sql" == *order_reservations.sql ]]; then psql -X -v ON_ERROR_STOP=1 -f tests/db/legacy-order.sql; fi
+            psql -X -v ON_ERROR_STOP=1 -1 -f "$sql"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/legacy-verify.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/limits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
+          bash tests/db/concurrent.sh
       - name: Restore an application archive into a fresh fixture
         run: |
           pg_dump -Fc -n public -n private -f "$RUNNER_TEMP/store.dump"

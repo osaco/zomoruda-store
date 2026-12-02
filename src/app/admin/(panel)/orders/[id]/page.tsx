@@ -13,10 +13,11 @@ import { AdminPageTitle, inputCls } from "@/features/admin/components/ui";
 import { OrderStatusBadge } from "@/features/orders/components/OrderStatusBadge";
 import { StatusTimeline } from "@/features/orders/components/StatusTimeline";
 import { customerStatusWhatsappMessage } from "@/features/orders/lib/whatsapp-message";
-import { updateOrderStatus } from "@/features/orders/server/admin-actions";
+import { requireAdmin } from "@/features/auth/session";
+import { recordPayment, updateOrderStatus } from "@/features/orders/server/admin-actions";
 
-export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function AdminOrderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ inventory?: string }> }) {
+  const [session, { id }, feedback] = await Promise.all([requireAdmin(), params, searchParams]);
   const order = await getRepos().orders.getById(id);
   if (!order) notFound();
 
@@ -85,7 +86,15 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
         <aside className="space-y-6">
           <section className="card space-y-4 p-5">
             <div className="flex items-center justify-between"><h2 className="font-heading font-bold">الحالة</h2><OrderStatusBadge status={order.status} /></div>
+            {feedback.inventory === "conflict" && <p role="alert" className="text-danger">تعذّر تعديل الطلب بسبب المخزون أو صلاحية الكوبون.</p>}
             <AdvanceOrder order={order} />
+            {order.paymentMethod === "bank_transfer" && order.status !== "cancelled" && (
+              order.collectedAt ? <p className="text-sm text-success">تم تسجيل استلام التحويل</p>
+                : session.role === "admin" && <form action={recordPayment}>
+                    <input type="hidden" name="id" value={order.id} />
+                    <button className="btn-secondary">تأكيد استلام التحويل</button>
+                  </form>
+            )}
             <form action={updateOrderStatus} className="space-y-2">
               <input type="hidden" name="id" value={order.id} />
               <select name="status" defaultValue={order.status} className={inputCls} aria-label="الحالة الجديدة">

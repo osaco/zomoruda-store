@@ -76,6 +76,7 @@ export const toCoupon = (r: Row): Coupon => ({
   maxDiscount: num(r.max_discount),
   usageLimit: num(r.usage_limit),
   usedCount: Number(r.used_count ?? 0),
+  reservedCount: Number(r.reserved_count ?? 0),
   startsAt: str(r.starts_at),
   endsAt: str(r.ends_at),
   isActive: Boolean(r.is_active),
@@ -99,7 +100,7 @@ export const toCustomer = (r: Row): Customer => ({
 export const PRODUCT_SELECT = "*, product_images(*), product_options(*), product_occasions(occasion_id)";
 
 export const toProduct = (r: Row): Product => {
-  const stockQty = Number(r.stock_qty ?? 0);
+  const stockQty = Number(r.available_qty ?? r.stock_qty ?? 0);
   const storedAvailability = r.availability as Product["availability"];
   const images = ((r.product_images as Row[]) ?? [])
     .map((i) => ({
@@ -133,6 +134,10 @@ export const toProduct = (r: Row): Product => {
     compareAtPrice: num(r.compare_at_price),
     categoryId: String(r.category_id),
     stockQty,
+    physicalStock: Number(r.stock_qty ?? 0),
+    reservedStock: Number(r.stock_reserved ?? 0),
+    stockVersion: Number(r.inventory_version ?? 0),
+    stockPolicy: storedAvailability,
     availability: storedAvailability === "in_stock" && stockQty === 0 ? "out_of_stock" : storedAvailability,
     isFeatured: Boolean(r.is_featured),
     isNew: Boolean(r.is_new),
@@ -181,6 +186,9 @@ export const toOrder = (r: Row): Order => ({
   paymentMethod: r.payment_method as Order["paymentMethod"],
   receiptPath: str(r.receipt_path),
   status: r.status as Order["status"],
+  inventoryState: r.inventory_state as Order["inventoryState"],
+  completedAt: str(r.completed_at),
+  collectedAt: str(r.collected_at),
   notes: str(r.notes),
   createdAt: String(r.created_at),
   statusHistory: ((r.order_status_history as Row[]) ?? [])

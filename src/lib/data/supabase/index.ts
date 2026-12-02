@@ -117,7 +117,7 @@ export function createSupabaseRepositories(): Repositories {
 
   async function saveProduct(id: Id | null, input: ProductInput) {
     const result = await db().rpc("save_catalog_product", {
-      p_id: id, p_product: productRow(input), p_images: input.images,
+      p_id: id, p_product: { ...productRow(input), inventory_version: input.expectedStockVersion, actor: input.actor }, p_images: input.images,
       p_options: input.options, p_occasions: input.occasionIds,
     });
     return check(result) as string | null;
@@ -185,7 +185,9 @@ export function createSupabaseRepositories(): Repositories {
         if (query.featured) q = q.eq("is_featured", true);
         if (query.isNew) q = q.eq("is_new", true);
         if (query.onSale) q = q.not("compare_at_price", "is", null);
-        if (query.availability) q = q.eq("availability", query.availability);
+        if (query.availability === "in_stock") q = q.eq("availability","in_stock").gt("available_qty",0);
+        if (query.availability === "out_of_stock") q = q.or("availability.eq.out_of_stock,and(availability.eq.in_stock,available_qty.eq.0)");
+        if (query.availability === "made_to_order") q = q.eq("availability","made_to_order");
         if (query.giftBoxesOnly) q = q.eq("is_gift_box", true);
         if (query.giftBoxEligible) q = q.eq("allow_in_gift_box", true);
         if (query.minPrice !== undefined) q = q.gte("price", query.minPrice);
@@ -220,6 +222,11 @@ export function createSupabaseRepositories(): Repositories {
       async newest(limit = 8) {
         return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).order("created_at", { ascending: false }).limit(limit)) as Row[]).map(toProduct);
       },
+      async lowStock() {
+        const rows = check(await db().from("products").select("id,name_ar,available_qty")
+          .eq("is_active",true).eq("availability","in_stock").lte("available_qty",5).order("available_qty").limit(10));
+        return (rows ?? []).map(row => ({ id: row.id, nameAr: row.name_ar, stockQty: row.available_qty }));
+      },
       async related(productId, limit = 4, knownCategoryId) {
         const categoryId = knownCategoryId ?? (await this.getById(productId))?.categoryId;
         if (!categoryId) return [];
@@ -232,8 +239,8 @@ export function createSupabaseRepositories(): Repositories {
       async update(id, input) {
         return await saveProduct(id, input) ? this.getById(id) : null;
       },
-      async remove(id) {
-        check(await db().from("products").delete().eq("id", id));
+      async remove(id, actor = "admin") {
+        check(await db().rpc("archive_catalog_product", { p_id: id, p_by: actor }));
       },
     },
     customers: {
@@ -303,7 +310,7 @@ export function createSupabaseRepositories(): Repositories {
       },
       async countPending(phone) {
         const result = await db().from("orders").select("id", { head: true, count: "exact" })
-          .eq("customer_phone", phone).eq("status", "new");
+          .eq("customer_phone", phone).or("inventory_state.eq.held,status.eq.new");
         check(result);
         return result.count ?? 0;
       },
@@ -319,7 +326,7 @@ export function createSupabaseRepositories(): Repositories {
       async list(query = {}) {
         const page = query.page ?? 1;
         const perPage = query.perPage ?? 20;
-        let q = db().from("orders").select(ORDER_SELECT, { count: "exact" }).order("created_at", { ascending: false }).order("id", { ascending: false });
+        let q = db().from("orders").select(query.customerPhone ? ORDER_SELECT : "id,order_number,customer_name,customer_phone,total,fulfillment,status,created_at,inventory_state", { count: "exact" }).order("created_at", { ascending: false }).order("id", { ascending: false });
         if (query.status) q = q.eq("status", query.status);
         if (query.customerPhone) q = q.eq("customer_phone", query.customerPhone);
         const cutoff = orderArchiveCutoff();
@@ -342,7 +349,7 @@ export function createSupabaseRepositories(): Repositories {
         const pageSize = batchWindow?.size ?? 500;
         const rows: Row[] = [];
         for (let offset = batchWindow?.offset ?? 0; ; offset += pageSize) {
-          let q = db().from("orders").select(ORDER_SELECT)
+          let q = db().from("orders").select("id,order_number,created_at,customer_name,customer_phone,zone_name_ar,fulfillment,items,subtotal,delivery_fee,discount,total,payment_method,status")
             .order("created_at", { ascending: false }).order("id", { ascending: false })
             .range(offset, offset + pageSize - 1);
           if (query.status) q = q.eq("status", query.status);
@@ -353,6 +360,9 @@ export function createSupabaseRepositories(): Repositories {
           if (batchWindow || batch.length < pageSize) break;
         }
         return rows.map(toOrder);
+      },
+      async recordPayment(id, actor) {
+        return Boolean(check(await db().rpc("record_order_payment", { p_id: id, p_by: actor })));
       },
       async confirmNewOrder(id) {
         const confirmed = check(await db().rpc("confirm_new_customer_order", { p_id: id }));

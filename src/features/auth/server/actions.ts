@@ -7,6 +7,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { serverEnv } from "@/lib/server-env";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getRequestIp, isRateLimited } from "@/lib/rate-limit";
+import { adminTotpSecret, matchingTotpStep } from "../totp";
 import { createSession, destroySession, getSession, getStandaloneAdminUsername } from "../session";
 
 const loginSchema = z.object({
@@ -48,6 +49,17 @@ export async function login(_: LoginState, form: FormData): Promise<LoginState> 
 
   if (!matchesSecret(username, expectedUsername) || !matchesSecret(password, expectedPassword)) {
     return { error: "بيانات الدخول غير صحيحة" };
+  }
+
+  const secret = adminTotpSecret();
+  if (secret) {
+    const step = matchingTotpStep(secret, form.get("otp"));
+    if (step === null) return { error: "رمز التحقق غير صحيح أو انتهت صلاحيته." };
+    try {
+      if (await isRateLimited("admin-totp", expectedUsername + ":" + step, 1, 120)) {
+        return { error: "استُخدم الرمز. أدخلي الرمز التالي من تطبيق المصادقة." };
+      }
+    } catch { return { error: "تعذّر التحقق من الرمز. أعيدي المحاولة." }; }
   }
 
   await createSession(expectedUsername, "admin", "standalone");

@@ -37,7 +37,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
             <Td>{p.isActive ? <Badge variant="success">ظاهر</Badge> : <Badge variant="danger">مخفي</Badge>}</Td>
             <Td>{p.soldCount}</Td>
             <Td><div className="flex items-center gap-2"><Link href={`/admin/products/${p.id}`} className="btn-secondary !py-1.5" aria-label={`تعديل ${p.nameAr}`}>تعديل</Link>
-              {session?.role === "admin" && <details><summary className="cursor-pointer text-danger">حذف</summary>
+              {session?.role === "admin" && <details><summary className="cursor-pointer text-danger">أرشفة</summary>
                 <form action={deleteProduct}><input type="hidden" name="id" value={p.id} />
                   <button className="btn-ghost text-danger">تأكيد حذف {p.nameAr}</button>
                 </form></details>}

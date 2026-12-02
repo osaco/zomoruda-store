@@ -5,7 +5,6 @@
  */
 import type { Customer, Id, Order, Product } from "@/types/db";
 import { summarizeSales } from "@/features/reports/lib/analytics";
-import { daysAgoIso } from "@/lib/dates";
 import { formatOrderNumber } from "@/lib/pricing";
 import { isArchivedOrder } from "@/features/orders/lib/order-retention";
 import {
@@ -218,16 +217,26 @@ export function createDemoRepositories(): Repositories {
       async update(id, input) {
         const product = state().products.find((p) => p.id === id);
         if (!product) return null;
+        if (input.expectedStockVersion !== undefined && input.expectedStockVersion !== (product.stockVersion ?? 0)) {
+          throw new Error("STALE_INVENTORY");
+        }
+        if (input.stockQty < (product.reservedStock ?? 0)) throw new Error("RESERVED_STOCK");
         Object.assign(product, {
           ...input,
+          physicalStock: input.stockQty, stockQty: input.stockQty - (product.reservedStock ?? 0),
+          stockVersion: (product.stockVersion ?? 0)+1,
           images: input.images.map((image, i) => ({ id: `${id}-img-${i}`, productId: id, url: image.url, altAr: image.altAr, sortOrder: i, isPrimary: i === 0 })),
           options: input.options.map((o, i) => ({ ...o, id: `${id}-opt-${i}`, productId: id, sortOrder: i })),
         });
         return clone(product);
       },
       async remove(id) {
-        const s = state();
-        s.products = s.products.filter((p) => p.id !== id);
+        const product = state().products.find(item => item.id === id);
+        if (product) product.isActive = false;
+      },
+      async lowStock() {
+        return clone(state().products.filter(item => item.isActive && item.availability === "in_stock" && item.stockQty <= 5)
+          .sort((a,b) => a.stockQty-b.stockQty).slice(0,10));
       },
     },
     customers: {
@@ -276,7 +285,7 @@ export function createDemoRepositories(): Repositories {
     },
     orders: {
       async salesSummary(days) {
-        return summarizeSales(await this.all({ from: daysAgoIso(days) }), days);
+        return summarizeSales(state().orders, days);
       },
       async byCheckoutKey(key, legacyKey) {
         const s = state();
@@ -289,6 +298,7 @@ export function createDemoRepositories(): Repositories {
         s.checkoutIds ??= new Map();
         const previous = key && s.orders.find(order => order.id === s.checkoutIds!.get(key));
         if (previous) return clone(previous);
+        if (s.orders.filter(o => o.customerPhone === customerInput.phone && (o.inventoryState === "held" || o.status === "new")).length >= 2) return null;
         const quantities = new Map<string, number>();
         for (const item of input.items) quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
 
@@ -304,7 +314,7 @@ export function createDemoRepositories(): Repositories {
           !coupon || !coupon.isActive ||
           (coupon.startsAt !== null && new Date(coupon.startsAt) > current) ||
           (coupon.endsAt !== null && new Date(coupon.endsAt) < current) ||
-          (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit)
+          (coupon.usageLimit !== null && coupon.usedCount + (coupon.reservedCount ?? 0) >= coupon.usageLimit)
         )) return null;
 
         let customer = s.customers.find((c) => c.phone === customerInput.phone);
@@ -322,19 +332,19 @@ export function createDemoRepositories(): Repositories {
 
         for (const [productId, quantity] of quantities) {
           const product = s.products.find((p) => p.id === productId)!;
-          product.stockQty = Math.max(0, product.stockQty - quantity);
-          product.soldCount += quantity;
-          if (product.stockQty === 0 && product.availability === "in_stock") product.availability = "out_of_stock";
+          if (product.availability === "in_stock") {
+            product.physicalStock ??= product.stockQty;
+            product.reservedStock = (product.reservedStock ?? 0) + quantity;
+            product.stockQty -= quantity;
+          }
         }
-        if (coupon) coupon.usedCount += 1;
-        customer.ordersCount += 1;
-        customer.totalSpent += input.total;
+        if (coupon) coupon.reservedCount = (coupon.reservedCount ?? 0) + 1;
 
         s.sequence += 1;
         const id = newId("ord");
         const createdAt = now();
         const order: Order = {
-          ...input, customerId: customer.id, id, orderNumber: formatOrderNumber(s.sequence), status: "new", createdAt,
+          ...input, customerId: customer.id, id, orderNumber: formatOrderNumber(s.sequence), status: "new", inventoryState: "held", createdAt,
           statusHistory: [{ id: newId("hist"), orderId: id, status: "new", note: "تم استلام الطلب", createdBy: null, createdAt }],
         };
         s.orders.unshift(order);
@@ -345,7 +355,7 @@ export function createDemoRepositories(): Repositories {
         return clone(state().orders.find((o) => o.id === id) ?? null);
       },
       async countPending(phone) {
-        return (await this.list({ customerPhone: phone, status: "new", perPage: 1 })).total;
+        return state().orders.filter(o => o.customerPhone === phone && (o.inventoryState === "held" || o.status === "new")).length;
       },
       async trackingSummary(orderNumber) { return this.getByNumber(orderNumber); },
       async getByNumber(orderNumber) {
@@ -377,59 +387,73 @@ export function createDemoRepositories(): Repositories {
           ? this.updateStatus(id, "confirmed", "أكّده صاحب الطلب", "customer")
           : clone(order);
       },
+      async recordPayment(id) {
+        const order = state().orders.find(o => o.id === id);
+        if (!order || order.status === "cancelled" || order.paymentMethod !== "bank_transfer") return false;
+        if (!order.collectedAt) {
+          order.collectedAt = now();
+          const customer = state().customers.find(c => c.id === order.customerId);
+          if (customer && order.status === "delivered") customer.totalSpent += order.total;
+        }
+        return true;
+      },
       async updateStatus(id, status, note = null, by = null, expected) {
-        const order = state().orders.find((o) => o.id === id);
-        if (!order) return null;
-        if (expected && order.status !== expected) return null;
-        if (order.status === status) return clone(order);
-
+        const s = state();
+        const order = s.orders.find(o => o.id === id);
+        if (!order || (expected && order.status !== expected)) return null;
+        const prior = order.inventoryState ?? "legacy";
+        const target = status === "cancelled" ? "released"
+          : prior === "approved" || (prior === "legacy" && order.status !== "cancelled") ? prior
+          : status !== "new" && by !== "customer" ? "approved" : "held";
+        if (order.status === status && prior === target) return clone(order);
         const quantities = new Map<string, number>();
         for (const item of order.items) quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
+        const coupon = s.coupons.find(c => c.code === order.couponCode);
         if (order.status === "cancelled" && status !== "cancelled") {
+          if (coupon && (!coupon.isActive || (coupon.usageLimit !== null &&
+            coupon.usedCount+(coupon.reservedCount ?? 0)>=coupon.usageLimit))) return null;
           for (const [productId, quantity] of quantities) {
-            const product = state().products.find((p) => p.id === productId);
-            if (!product || !product.isActive || product.availability === "out_of_stock") return null;
-            if (product.availability === "in_stock" && product.stockQty < quantity) return null;
-          }
-          for (const [productId, quantity] of quantities) {
-            const product = state().products.find((p) => p.id === productId)!;
-            product.stockQty = Math.max(0, product.stockQty - quantity);
-            product.soldCount += quantity;
-            if (product.stockQty === 0 && product.availability === "in_stock") product.availability = "out_of_stock";
-          }
-          if (order.customerId) {
-            const customer = state().customers.find((c) => c.id === order.customerId);
-            if (customer) {
-              customer.ordersCount += 1;
-              customer.totalSpent += order.total;
-            }
-          }
-          if (order.couponCode) {
-            const coupon = state().coupons.find((c) => c.code === order.couponCode);
-            if (coupon) coupon.usedCount += 1;
-          }
-        } else if (order.status !== "cancelled" && status === "cancelled") {
-          for (const [productId, quantity] of quantities) {
-            const product = state().products.find((p) => p.id === productId);
-            if (!product) continue;
-            product.stockQty += quantity;
-            product.soldCount = Math.max(0, product.soldCount - quantity);
-            if (product.availability === "out_of_stock") product.availability = "in_stock";
-          }
-          if (order.customerId) {
-            const customer = state().customers.find((c) => c.id === order.customerId);
-            if (customer) {
-              customer.ordersCount = Math.max(0, customer.ordersCount - 1);
-              customer.totalSpent = Math.max(0, customer.totalSpent - order.total);
-            }
-          }
-          if (order.couponCode) {
-            const coupon = state().coupons.find((c) => c.code === order.couponCode);
-            if (coupon) coupon.usedCount = Math.max(0, coupon.usedCount - 1);
+            const product = s.products.find(p => p.id === productId);
+            if (!product?.isActive || product.availability === "out_of_stock" ||
+                (product.availability === "in_stock" && product.stockQty < quantity)) return null;
           }
         }
+        const done = status === "delivered";
+        const wasDone = order.status === "delivered";
+        for (const [productId, quantity] of quantities) {
+          const product = s.products.find(p => p.id === productId);
+          if (!product) continue;
+          if (product.availability !== "made_to_order") {
+            const reservedBefore = product.reservedStock ?? 0;
+            const physicalBefore = product.physicalStock ?? product.stockQty + reservedBefore;
+            const oldReservation = prior === "held" ? quantity : 0;
+            const newReservation = target === "held" ? quantity : 0;
+            const restore = (prior === "approved" || prior === "legacy") && order.status !== "cancelled" && target === "released";
+            const debit = target === "approved" && prior !== "approved";
+            product.reservedStock = reservedBefore - oldReservation + newReservation;
+            product.physicalStock = physicalBefore + (restore ? quantity : 0) - (debit ? quantity : 0);
+            product.stockQty = product.physicalStock - product.reservedStock;
+            if (product.physicalStock !== physicalBefore) product.stockVersion = (product.stockVersion ?? 0)+1;
+          }
+          product.soldCount = Math.max(0,product.soldCount + (Number(done)-Number(wasDone))*quantity);
+        }
+        if (coupon) {
+          const open = status !== "cancelled" && !done;
+          const wasOpen = order.status !== "cancelled" && !wasDone;
+          coupon.usedCount += Number(done)-Number(wasDone);
+          coupon.reservedCount = Math.max(0,(coupon.reservedCount ?? 0)+Number(open)-Number(wasOpen));
+        }
+        const collected = order.collectedAt ?? (done && order.paymentMethod === "cash_on_delivery" ? now() : null);
+        const customer = s.customers.find(c => c.id === order.customerId);
+        if (customer) {
+          customer.ordersCount += Number(done)-Number(wasDone);
+          customer.totalSpent += (done && collected ? order.total : 0) - (wasDone && order.collectedAt ? order.total : 0);
+        }
+        if (order.status !== status) order.statusHistory.push({ id: newId("hist"), orderId: id, status, note, createdBy: by, createdAt: now() });
         order.status = status;
-        order.statusHistory.push({ id: newId("hist"), orderId: id, status, note, createdBy: by, createdAt: now() });
+        order.inventoryState = target;
+        order.completedAt = done ? order.completedAt ?? now() : null;
+        order.collectedAt = collected;
         return clone(order);
       },
     },

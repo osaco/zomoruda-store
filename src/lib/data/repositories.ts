@@ -80,6 +80,8 @@ export type NewOrderRecord = Omit<
 
 export type ProductInput = Omit<Product, "id" | "createdAt" | "images" | "options" | "soldCount"> & {
   images: { url: string; altAr: string | null }[];
+  actor?: string;
+  expectedStockVersion?: number;
   options: { nameAr: string; values: { valueAr: string; priceDelta: number }[]; isRequired: boolean }[];
 };
 
@@ -115,10 +117,11 @@ export interface ProductRepository {
   getManyByIds(ids: Id[]): Promise<Product[]>;
   featured(limit?: number): Promise<Product[]>;
   newest(limit?: number): Promise<Product[]>;
+  lowStock(): Promise<Pick<Product, "id" | "nameAr" | "stockQty">[]>;
   related(productId: Id, limit?: number, categoryId?: Id): Promise<Product[]>;
   create(input: ProductInput): Promise<Product>;
   update(id: Id, input: ProductInput): Promise<Product | null>;
-  remove(id: Id): Promise<void>;
+  remove(id: Id, actor?: string): Promise<void>;
 }
 
 export type DeliveryZoneRepository = CrudRepository<DeliveryZone>;
@@ -151,6 +154,7 @@ export interface OrderRepository {
   getByNumber(orderNumber: string): Promise<Order | null>;
   list(query?: OrderQuery): Promise<Paginated<Order>>;
   all(query?: Pick<OrderQuery, "from" | "to" | "status">, batch?: { offset: number; size: number }): Promise<Order[]>;
+  recordPayment(id: Id, actor: string): Promise<boolean>;
   confirmNewOrder(id: Id): Promise<Order | null>;
   updateStatus(id: Id, status: OrderStatus, note?: string | null, by?: string | null, expected?: OrderStatus): Promise<Order | null>;
 }

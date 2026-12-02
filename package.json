@@ -47,6 +47,8 @@
     "wrangler": "4.166.0"
   },
   "overrides": {
+    "ws": "8.23.1",
+    "terser": "5.51.3",
     "@opennextjs/aws": {
       "cookie": "0.7.2"
     },
