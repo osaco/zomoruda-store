@@ -55,6 +55,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/lifecycle-corrections.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/server-boundaries.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/attachment-retention.sql
           bash tests/db/concurrent.sh
           bash tests/db/expiry-race.sh
       - name: Restore an encrypted application archive into a fresh fixture

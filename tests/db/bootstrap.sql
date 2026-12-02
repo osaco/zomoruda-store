@@ -9,3 +9,5 @@ create function auth.uid() returns uuid language sql stable as 'select null::uui
 create schema storage;
 create table storage.buckets(id text primary key, name text, public boolean);
 create table storage.objects(bucket_id text, name text, metadata jsonb, created_at timestamptz default now(), primary key(bucket_id,name));
+grant usage on schema storage to service_role;
+grant select on storage.objects to service_role;
