@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { validUploadChallenge } from "@/features/uploads/verify-challenge";
+import { validCheckoutChallenge, validUploadChallenge } from "@/features/uploads/verify-challenge";
 import { catalogImageSize } from "@/lib/storefront-images";
 import { hasImageSignature, readUploadForm } from "@/lib/image-upload";
 
@@ -33,5 +33,19 @@ describe("public and private image boundaries", () => {
       stub.mockResolvedValueOnce(Response.json({ success: true, action, hostname }));
       expect(await validUploadChallenge("fixture-token", "example.test")).toBe(valid);
     }
+  });
+  it("enables checkout verification independently and rejects upload tokens", async () => {
+    vi.stubEnv("NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY", "");
+    vi.stubEnv("CHECKOUT_TURNSTILE_SECRET_KEY", "");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "upload-only");
+    expect(await validCheckoutChallenge(undefined, "shop.test")).toBe(true);
+    vi.stubEnv("NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY", "checkout");
+    expect(await validCheckoutChallenge("opaque", "shop.test")).toBe(false);
+    vi.stubEnv("CHECKOUT_TURNSTILE_SECRET_KEY", "fixture");
+    const verify = vi.fn().mockResolvedValueOnce(Response.json({ success: true, action: "customer_upload", hostname: "shop.test" }))
+      .mockResolvedValueOnce(Response.json({ success: true, action: "checkout", hostname: "shop.test" }));
+    vi.stubGlobal("fetch", verify);
+    expect(await validCheckoutChallenge("opaque", "shop.test")).toBe(false);
+    expect(await validCheckoutChallenge("opaque", "shop.test")).toBe(true);
   });
 });

@@ -77,8 +77,9 @@ export async function POST(request: Request) {
     const { error } = await db
       .storage.from("uploads")
       .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-    if (error) return NextResponse.json({ ok: false, error: "فشل حفظ الملف المرفق" }, { status: 500 });
+    if (error) throw error;
   } catch {
+    console.error("[upload] Failed to save private attachment");
     return NextResponse.json({ ok: false, error: "تعذر حفظ الملف المرفق حالياً" }, { status: 503 });
   }
   return NextResponse.json({ ok: true, path });

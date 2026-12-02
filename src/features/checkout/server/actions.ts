@@ -19,6 +19,7 @@ import type { Order } from "@/types/db";
 import { ORDER_ACCESS_TOKEN_TTL, sign, signOrderAccessToken, trackingCookieName } from "@/lib/signing";
 import { getRequestIp, isRateLimited } from "@/lib/rate-limit";
 import { canPlaceUnconfirmedOrder } from "../lib/unconfirmed-order-limit";
+import { validCheckoutChallenge } from "@/features/uploads/verify-challenge";
 
 export type PlacedOrder = { orderNumber: string; total: number; whatsappUrl: string; successUrl: string };
 
@@ -49,7 +50,7 @@ async function confirmation(order: Order, orderWhatsappNumber: string) {
 }
 
 /** Creates an order: validate -> re-price on the server -> persist -> WhatsApp handoff URL. */
-export async function placeOrder(raw: unknown): Promise<Result<PlacedOrder>> {
+export async function placeOrder(raw: unknown, challengeToken?: string): Promise<Result<PlacedOrder>> {
   const parsed = checkoutSchema.safeParse(raw);
   if (!parsed.success) return fail("بيانات الطلب غير صالحة", fieldErrorsFrom(parsed.error.issues));
   const input = parsed.data;
@@ -73,8 +74,11 @@ export async function placeOrder(raw: unknown): Promise<Result<PlacedOrder>> {
       const previous = await getRepos().orders.byCheckoutKey(checkoutKey, sign("checkout:" + JSON.stringify(input)));
       if (previous) return confirmation(previous, (await getStoreSettings()).orderWhatsappNumber);
     }
-    const phoneLimited = await isRateLimited("checkout-phone", phoneForLimit, 2, 10 * 60);
-    if (ipLimited || phoneLimited) {
+    if (ipLimited) return fail("تم تجاوز عدد الطلبات المسموح به. يرجى الانتظار والمحاولة لاحقاً.");
+    if (!(await validCheckoutChallenge(challengeToken, new URL(env.NEXT_PUBLIC_SITE_URL).hostname))) {
+      return fail("تعذّر التحقق من الطلب. أكملي التحقق وحاولي مجدداً.");
+    }
+    if (await isRateLimited("checkout-phone", phoneForLimit, 2, 10 * 60)) {
       return fail("تم تجاوز عدد الطلبات المسموح به. يرجى الانتظار والمحاولة لاحقاً.");
     }
   } catch {

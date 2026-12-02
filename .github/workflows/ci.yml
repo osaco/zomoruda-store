@@ -20,6 +20,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: node scripts/usage-check.mjs --self-test
 
       - run: npm audit --audit-level=high
       - run: npm run build
@@ -53,18 +54,25 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f tests/db/limits.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
           psql -X -v ON_ERROR_STOP=1 -f tests/db/lifecycle-corrections.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/server-boundaries.sql
           bash tests/db/concurrent.sh
           bash tests/db/expiry-race.sh
-      - name: Restore an application archive into a fresh fixture
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      - name: Restore an encrypted application archive into a fresh fixture
         run: |
-          docker exec "$POSTGRES_CONTAINER" pg_dump -U postgres -Fc -n public -n private > "$RUNNER_TEMP/store.dump"
-          createdb restore_fixture
-          sed '/^create role /d' tests/db/bootstrap.sql | psql -X -d restore_fixture -v ON_ERROR_STOP=1
-          docker exec -i "$POSTGRES_CONTAINER" pg_restore --list < "$RUNNER_TEMP/store.dump" |
-            sed '/ SCHEMA - public /s/^/;/' > "$RUNNER_TEMP/store.toc"
-          docker cp "$RUNNER_TEMP/store.toc" "$POSTGRES_CONTAINER:/tmp/store.toc"
-          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U postgres --no-owner --exit-on-error --single-transaction --use-list /tmp/store.toc -d restore_fixture < "$RUNNER_TEMP/store.dump"
-          psql -X -d restore_fixture -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
-          psql -X -d restore_fixture -v ON_ERROR_STOP=1 -f tests/db/legacy-verify.sql
+          sudo apt-get update -qq
+          sudo apt-get install -y age postgresql-client-16
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          age-keygen -o "$RUNNER_TEMP/store-identity"
+          export AGE_IDENTITY="$RUNNER_TEMP/store-identity"
+          export AGE_RECIPIENT="$(age-keygen -y "$AGE_IDENTITY")"
+          bash scripts/backup-db.sh "$RUNNER_TEMP/store.dump.age"
+          createdb zomoruda_restore_ci
+          sed '/^create role /d' tests/db/bootstrap.sql | psql -X -d zomoruda_restore_ci -v ON_ERROR_STOP=1
+          bash scripts/restore-db.sh "$RUNNER_TEMP/store.dump.age" zomoruda_restore_ci
+          psql -X -d zomoruda_restore_ci -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
+          psql -X -d zomoruda_restore_ci -v ON_ERROR_STOP=1 -f tests/db/legacy-verify.sql
+          psql -X -d zomoruda_restore_ci -v ON_ERROR_STOP=1 -f tests/db/server-boundaries.sql
+          if bash scripts/restore-db.sh "$RUNNER_TEMP/store.dump.age" zomoruda_restore_ci; then
+            echo 'Restore unexpectedly allowed an occupied database' >&2
+            exit 1
+          fi

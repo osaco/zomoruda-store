@@ -16,6 +16,7 @@ import { cartLineTotal, cartSubtotal, useCart } from "@/features/cart/store";
 import { CartLineItem } from "@/features/cart/components/CartLineItem";
 import { useHydrated } from "@/features/cart/useHydrated";
 import { PhotoUploadField } from "@/features/product/components/PhotoUploadField";
+import { TurnstileField } from "@/features/uploads/TurnstileField";
 import { placeOrder, previewCoupon } from "../server/actions";
 
 
@@ -35,6 +36,9 @@ export function CheckoutForm({ zones, bankDetails }: { zones: DeliveryZone[]; ba
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [fieldFocused, setFieldFocused] = useState(false);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [verificationAttempt, setVerificationAttempt] = useState(0);
+  const checkoutSiteKey = process.env.NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY;
 
   if (!hydrated) return <div className="h-96 animate-pulse rounded-card bg-primary-light" />;
   if (lines.length === 0)
@@ -101,7 +105,11 @@ export function CheckoutForm({ zones, bankDetails }: { zones: DeliveryZone[]; ba
     };
     startTransition(async () => {
       const draftId = cartDraftId();
-      const res = await placeOrder({ ...payload, checkoutId: draftId, draftId }).catch(() => null);
+      const res = await placeOrder({ ...payload, checkoutId: draftId, draftId }, challengeToken).catch(() => null);
+      if (checkoutSiteKey) {
+        setChallengeToken("");
+        setVerificationAttempt((attempt) => attempt + 1);
+      }
       if (!res) {
         setFormError("انقطع الاتصال قبل وصول الرد. أعيدي المحاولة من نفس السلة لاسترجاع نتيجة طلبك.");
         return;
@@ -445,6 +453,7 @@ export function CheckoutForm({ zones, bankDetails }: { zones: DeliveryZone[]; ba
         </dl>
 
         {/* خطأ عام */}
+        {checkoutSiteKey && <TurnstileField key={verificationAttempt} siteKey={checkoutSiteKey} action="checkout" onToken={setChallengeToken} />}
         {formError && (
           <p role="alert" className="rounded-input bg-danger/10 p-3 text-sm text-danger">
             {formError}

@@ -46,8 +46,9 @@ age -r AGE_PUBLIC_RECIPIENT -o app.dump.age app.dump
 
 ## المراقبة
 
-- شغل `node scripts/usage-check.mjs` من مجدولك بحساب قراءة Cloudflare. يخرج بالرمز 2 إذا وصلت الطلبات إلى 80 ألفًا منذ منتصف الليل UTC أو رصد أخطاء. راقب CPU p99 في Workers Analytics مع عدد أخطاء الموارد. حدود حساب Cloudflare تتشاركها مشاريع الحساب.
-- تابع **Usage** في Supabase للتدفق من PostgREST وحصتي cached وuncached egress. استخدم `scripts/storage-usage.sql` لمراجعة مساحة PostgreSQL والملفات عند 80%. للإرفاق بالخطط المجانية قس متوسط الحجم ونسبة الطلبات المرفقة في كل شهر.
+- شغّل `node scripts/usage-check.mjs` من مجدول مع `CF_ANALYTICS_TOKEN` بصلاحية قراءة التحليلات و`CF_ACCOUNT_ID`. يخرج بالرمز 2 عند عتبات 70% أو 85% أو 95% لطلبات الحساب وCPU p99، أو عند أخطاء الاستدعاء. فعّل `MONITOR_SITE_URL` لفحص HTTP و`CF_R2_BUCKET` لإضافة قراءة عمليات الحاوية ولقطة الحجم. قيم R2 تقديرية حسب الحاوية، والفاتورة تعرض حساب GB-month وإجمالي الحساب. شغّل مراقبة مستقلة لرصد خطأ توفر المحلل نفسه.
+- استخدم `psql -X -v ON_ERROR_STOP=1 -f scripts/storage-usage.sql` من اتصال مراقبة مشروع Supabase. يخرج بالحجم والعتبات نفسها، وعدد الحجوزات غير المدفوعة المتأخرة، والمنتجات النشطة التي بقي منها ثلاث قطع أو أقل. اربط الناتج المجدول بالتنبيه حسب حالة كل مقياس. تابع **Usage** لحصتي cached وuncached egress وسعة التخزين الفعلية على مستوى المنظمة. لم يتم ربط تنبيه egress آلي في هذه المرحلة.
+- استعمل Cloudflare Workers Issues أو مجدول مراقبة للسجلات المجمعة `[checkout]` و`[upload]` و`[cron]`. راقب 5xx وأخطاء الموارد في Analytics وساعات Cron، وتأكد من عدم مشاركة روابط أو أجسام الطلبات في التنبيهات. سجلات استدعاء URL التلقائية معطلة في Wrangler. انظر [النسخ المشفرة](BACKUP-RESTORE.md) لتنبيه فشل النسخ.
 - راقب R2 Standard عند 8 GB-month و800 ألف كتابة و8 ملايين قراءة. هذه عتبات تشغيل مبكرة للحصة المجانية.
 
 ## تصحيح دورة الطلب والتراجع
@@ -61,6 +62,12 @@ age -r AGE_PUBLIC_RECIPIENT -o app.dump.age app.dump
 ## staging وR2
 
 يستخدم `wrangler.staging.jsonc` اسم Worker ودلو R2 منفصلين، ولا يفعّل عنوان workers.dev أو معاينات عامة. استخدمي نسخة بناء مخصصة للبيئة التجريبية، وأعطيها مشروع Supabase تجريبيًا وأصل متجر وأصل صور خاصين بها. ضعي أسرار التجربة في `.dev.vars` المحلية أو في إعدادات Worker التجريبي عند اعتماده. إعداد الإنتاج لا يحصل على أي R2 binding من هذا الملف.
+
+مشروع Supabase المجاني `zomoruda-staging`، المرجع `wsitovsqtjfrsssoqaah`، يحمل البيانات الاصطناعية فقط. موصل Supabase سجّل الهجرات بتوقيت التطبيق؛ طابق أسماء `repo_<migration>` مع ملفات المستودع عند فحص السجل. لا تستخدم `supabase db push` عليه حتى تطابق السجل بـ`migration repair` الموجّه للمشروع التجريبي وتراجع `--dry-run`، أو استمر بتطبيق الهجرات الجديدة فقط عبر الموصل. سجل الإنتاج مستقل.
+
+صِل حماية الوصول قبل إضافة Route خارجي. هيّئ زوج `NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY` (أثناء البناء) و`CHECKOUT_TURNSTILE_SECRET_KEY` (في Worker) للشراء. زوج الرفع الحالي منفصل. لا تختبر بيانات المتجر الحقيقي في staging ولا ترسل رسائل واتساب خلال الاختبار.
+
+في `wrangler dev` يقيّد `secrets.required` الأسرار المقروءة من `--env-file`. مرّر القيم العامة مثل `NEXT_PUBLIC_SITE_URL` و`NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_ANON_KEY` عبر `vars` أو `--var`، واحتفظ بالأسرار في ملف منفصل خارج Git. طابق مضيف Supabase المعتمد قبل كل بناء ونشر تجريبي.
 
 ```sh
 npm run build:worker
