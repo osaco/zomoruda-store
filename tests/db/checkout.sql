@@ -3,14 +3,15 @@ do $$
 declare
   cat uuid; sku uuid; saved uuid; retried uuid; draft jsonb;
   phone text := '0590000000';
+  first_key text := gen_random_uuid()::text;
 begin
   insert into public.categories(name_ar,slug) values ('Fixture','fixture-category') returning id into cat;
   insert into public.products(name_ar,slug,category_id,stock_qty,price) values ('Fixture','fixture-product',cat,2,25) returning id into sku;
   draft := jsonb_build_object('customerName','Fixture','customerPhone',phone,'fulfillment','pickup',
       'paymentMethod','cash_on_delivery','deliveryFee',0,'discount',0,'total',25,'subtotal',25,
       'items',jsonb_build_array(jsonb_build_object('productId',sku,'price',25,'lineTotal',25,'quantity',1,'options','[]'::jsonb)));
-  saved := public.submit_checkout(repeat('t',43),draft,'Fixture',phone,null,null);
-  retried := public.submit_checkout(repeat('t',43),draft,'Fixture',phone,null,null);
+  saved := public.submit_checkout(first_key,draft,'Fixture',phone,null,null);
+  retried := public.submit_checkout(first_key,draft,'Fixture',phone,null,null);
   if saved is null or retried is distinct from saved or (select available_qty from public.products where id=sku) <> 1 then
     raise exception 'Retry changed order or inventory';
   end if;
@@ -20,11 +21,11 @@ begin
   perform public.advance_order_status(saved,'confirmed','confirmed',null,'admin:fixture');
   perform public.advance_order_status(saved,'confirmed','confirmed',null,'admin:fixture');
   if (select stock_qty from public.products where id=sku) <> 1 then raise exception 'Approval did not debit exactly once'; end if;
-  perform public.submit_checkout(repeat('u',43),draft,'Fixture',phone,null,null);
+  perform public.submit_checkout(gen_random_uuid()::text,draft,'Fixture',phone,null,null);
   update public.products set stock_qty=5 where id=sku;
-  perform public.submit_checkout(repeat('w',43),draft,'Fixture',phone,null,null);
+  perform public.submit_checkout(gen_random_uuid()::text,draft,'Fixture',phone,null,null);
   begin
-    perform public.submit_checkout(repeat('v',43),draft,'Fixture',phone,null,null);
+    perform public.submit_checkout(gen_random_uuid()::text,draft,'Fixture',phone,null,null);
     raise exception 'Pending order limit missing';
   exception when raise_exception then
     if sqlerrm <> 'PENDING_LIMIT' then raise; end if;
