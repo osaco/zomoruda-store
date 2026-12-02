@@ -6,9 +6,14 @@ assert.equal(origin.href, origin.origin + "/", "Provide the origin only");
 assert(local || origin.protocol === "https:", "Hosted staging requires HTTPS");
 
 const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
-assert.equal(Boolean(CF_ACCESS_CLIENT_ID), Boolean(CF_ACCESS_CLIENT_SECRET), "Configure both Access credentials");
 const headers = { accept: "text/html" };
-if (!local && CF_ACCESS_CLIENT_ID) {
+if (!local) {
+  assert(CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET, "Hosted load requires Cloudflare Access service credentials");
+  const denied = await fetch(new URL("/robots.txt", origin), {
+    headers, redirect: "manual", signal: AbortSignal.timeout(12000),
+  });
+  assert([302, 303, 401, 403].includes(denied.status), "Unauthenticated staging request was not blocked");
+  await denied.body?.cancel();
   headers["CF-Access-Client-Id"] = CF_ACCESS_CLIENT_ID;
   headers["CF-Access-Client-Secret"] = CF_ACCESS_CLIENT_SECRET;
 }
@@ -29,8 +34,20 @@ const routes = [
   ["/", 200], ["/categories/fixture-category-1", 200], ["/search?q=fixture", 200],
   [fixturePath, 200], ["/cart", 200], ["/checkout", 200], ["/track", 200], ["/admin", 307],
 ];
+
+function percentiles(values) {
+  if (!values.length) return null;
+  const ordered = [...values].sort((a, b) => a - b);
+  const at = (quantile) => Math.round(ordered[Math.ceil(ordered.length * quantile) - 1]);
+  return { p50: at(0.5), p95: at(0.95), p99: at(0.99) };
+}
+
 for (const concurrency of [5, 10, 25, 50, 100]) {
+  const fromUTC = new Date().toISOString();
   const times = [];
+  const statsByRoute = new Map(routes.map(([path]) => [path, {
+    times: [], headers: [], status: {}, failures: {}, resourceErrors: 0,
+  }]));
   let errors = 0;
   let homeHits = 0;
   let homeRequests = 0;
@@ -39,27 +56,42 @@ for (const concurrency of [5, 10, 25, 50, 100]) {
   await Promise.all(Array.from({ length: concurrency }, async (_, client) => {
     for (let i = 0; i < routes.length; i++) {
       const [path, expected] = routes[(client + i) % routes.length];
+      const stats = statsByRoute.get(path);
       const sent = performance.now();
       try {
         const response = await load(path);
-        transferredBytes += (await response.arrayBuffer()).byteLength;
+        stats.headers.push(performance.now() - sent);
+        stats.status[response.status] = (stats.status[response.status] ?? 0) + 1;
+        const body = await response.arrayBuffer();
+        transferredBytes += body.byteLength;
+        if (response.status >= 500) {
+          const message = new TextDecoder().decode(body).replace(/<[^>]+>/g, " ");
+          if (/\bError(?:\s+code)?\s+1102\b/i.test(message)) stats.resourceErrors++;
+        }
         if (response.status !== expected) errors++;
         if (path === "/") {
           homeRequests++;
           if (response.headers.get("x-store-document-cache") === "hit") homeHits++;
         }
-      } catch {
+      } catch (error) {
+        const kind = error instanceof Error ? error.name : "UnknownError";
+        stats.failures[kind] = (stats.failures[kind] ?? 0) + 1;
         errors++;
       } finally {
-        times.push(performance.now() - sent);
+        const elapsed = performance.now() - sent;
+        times.push(elapsed);
+        stats.times.push(elapsed);
       }
     }
   }));
-  times.sort((a, b) => a - b);
-  const percentile = (p) => Math.round(times[Math.ceil(times.length * p) - 1]);
-  console.log(JSON.stringify({ concurrency, requests: times.length, errors, homeHits, homeRequests,
-    p50Ms: percentile(0.5), p95Ms: percentile(0.95), p99Ms: percentile(0.99),
-    requestsPerSecond: +(times.length * 1000 / (performance.now() - start)).toFixed(1), transferredBytes }));
+  const elapsedMs = performance.now() - start;
+  const byRoute = Object.fromEntries([...statsByRoute].map(([path, stats]) => [path, {
+    status: stats.status, failures: stats.failures, resourceErrors: stats.resourceErrors,
+    durationMs: percentiles(stats.times), timeToHeadersMs: percentiles(stats.headers),
+  }]));
+  console.log(JSON.stringify({ concurrency, fromUTC, untilUTC: new Date().toISOString(), requests: times.length,
+    errors, homeHits, homeRequests, durationMs: percentiles(times),
+    requestsPerSecond: +(times.length * 1000 / elapsedMs).toFixed(1), transferredBytes, byRoute }));
   if (errors / times.length > 0.01) {
     process.exitCode = 2;
     break;
