@@ -58,5 +58,6 @@ jobs:
           pg_dump -Fc -n public -n private -f "$RUNNER_TEMP/store.dump"
           createdb restore_fixture
           sed '/^create role /d' tests/db/bootstrap.sql | psql -X -d restore_fixture -v ON_ERROR_STOP=1
-          pg_restore --no-owner --exit-on-error --single-transaction -d restore_fixture "$RUNNER_TEMP/store.dump"
+          pg_restore --list "$RUNNER_TEMP/store.dump" | sed '/ SCHEMA - public /s/^/;/' > "$RUNNER_TEMP/store.toc"
+          pg_restore --no-owner --exit-on-error --single-transaction --use-list "$RUNNER_TEMP/store.toc" -d restore_fixture "$RUNNER_TEMP/store.dump"
           psql -X -d restore_fixture -v ON_ERROR_STOP=1 -f tests/db/checkout.sql

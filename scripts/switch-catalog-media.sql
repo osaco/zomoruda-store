@@ -4,14 +4,12 @@
 begin;
 select set_config('zm.old_prefix', :'old_prefix',true);
 select set_config('zm.new_prefix', :'new_prefix',true);
-create function pg_temp.media_url(value text) returns text language sql stable as $$
+create or replace function pg_temp.media_url(value text) returns text language sql stable as $$
   select current_setting('zm.new_prefix') || substr(value,length(current_setting('zm.old_prefix'))+1)
 $$;
 update public.product_images set url=pg_temp.media_url(url)
   where starts_with(url,current_setting('zm.old_prefix'));
 update public.categories set image_url=pg_temp.media_url(image_url)
-  where starts_with(image_url,current_setting('zm.old_prefix'));
-update public.occasions set image_url=pg_temp.media_url(image_url)
   where starts_with(image_url,current_setting('zm.old_prefix'));
 update public.banners set image_url=pg_temp.media_url(image_url)
   where starts_with(image_url,current_setting('zm.old_prefix'));
