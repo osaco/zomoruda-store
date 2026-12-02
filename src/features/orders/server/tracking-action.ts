@@ -25,26 +25,26 @@ export async function trackOrderAction(_: TrackingState, form: FormData): Promis
   const wantsConfirmation = form.get("intent") === "confirm";
 
   try {
-    if (await isRateLimited("tracking-ip", await getRequestIp(), 30, 10 * 60))
-      return { error: "محاولات كثيرة. حاولي بعد قليل." };
-
     const submitted = form.get("token");
     const saved = (await cookies()).get(trackingCookieName(number))?.value;
     const canAccess = verifyOrderAccessToken(number, saved) ||
       (typeof submitted === "string" && submitted.length < 100 && verifyOrderAccessToken(number, submitted));
+    if (!canAccess) return { error: "افتحي رابط التتبّع الخاص أو استخدمي المتصفح الذي طلبتِ منه." };
+    if (await isRateLimited("tracking-ip", await getRequestIp(), 30, 10 * 60))
+      return { error: "محاولات كثيرة. حاولي بعد قليل." };
+
     const repo = getRepos().orders;
-    let order = await repo.getByNumber(number);
+    let order = await repo.trackingSummary(number);
     if (!order) return { error: "لم نعثر على طلب بهذا الرقم." };
 
-    if (wantsConfirmation && canAccess && order.status === "new") {
+    if (wantsConfirmation && order.status === "new") {
       order = await repo.confirmNewOrder(order.id);
       revalidatePath("/admin", "layout");
     }
     if (!order) return { error: "تعذر العثور على الطلب." };
 
     return {
-      ...(wantsConfirmation && !canAccess ? { error: "لتأكيد الطلب، افتحي رابط طلبك الخاص أو استخدمي نفس المتصفح اللي طلبتِ منه." } : {}),
-      order: { orderNumber: order.orderNumber, status: order.status, fulfillment: order.fulfillment, canConfirm: canAccess && order.status === "new" },
+      order: { orderNumber: order.orderNumber, status: order.status, fulfillment: order.fulfillment, canConfirm: order.status === "new" },
     };
   } catch {
     return { error: "تعذّر التحقق من حالة الطلب حالياً. حاولي بعد قليل." };

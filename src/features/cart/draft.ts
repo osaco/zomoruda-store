@@ -1,8 +1,16 @@
+let memoryDraft: string | undefined;
+
 export function cartDraftId() {
-  let id = localStorage.getItem("zm.cart.draft");
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem("zm.cart.draft", id);
-  }
-  return id;
+  try {
+    const saved = localStorage.getItem("zm.cart.draft");
+    if (saved) return saved;
+    memoryDraft ??= crypto.randomUUID();
+    localStorage.setItem("zm.cart.draft", memoryDraft);
+  } catch { memoryDraft ??= crypto.randomUUID(); }
+  return memoryDraft;
+}
+
+export function finishCartDraft() {
+  memoryDraft = undefined;
+  try { localStorage.removeItem("zm.cart.draft"); } catch { /* Storage may be disabled. */ }
 }

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Product } from "@/types/db";
 import { Badge } from "@/components/ui/Badge";
 import { discountPercent, formatPrice } from "@/lib/format";
-import { getProductStorefrontImage } from "@/lib/storefront-images";
+import { catalogImageSize, getProductStorefrontImage } from "@/lib/storefront-images";
 
 export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const image = getProductStorefrontImage(product);
@@ -17,7 +17,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
     >
       <div className="relative aspect-square overflow-hidden bg-primary-light">
         <Image
-          src={image.src}
+          src={catalogImageSize(image.src, "small")}
           alt={image.alt}
           fill
           sizes="(min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw"

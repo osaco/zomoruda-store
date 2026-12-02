@@ -11,7 +11,7 @@ import { defaultWhatsappMessage, whatsappLink } from "@/lib/site";
 import { CartBadge } from "@/features/cart/components/CartBadge";
 import { useCart } from "@/features/cart/store";
 
-export function Header() {
+export function Header({ whatsappNumber }: { whatsappNumber: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const openCart = useCart((s) => s.open);
@@ -62,7 +62,7 @@ export function Header() {
             <CartBadge className="-top-0.5 end-0" />
           </button>
           <a
-            href={whatsappLink(defaultWhatsappMessage)}
+            href={whatsappLink(defaultWhatsappMessage, whatsappNumber)}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-primary hidden min-h-11 !px-3 !py-2 text-xs lg:inline-flex xl:!px-4"

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Clock, Instagram, MapPin, MessageCircle, Phone } from "lucide-react";
 import { site, defaultWhatsappMessage, whatsappLink } from "@/lib/site";
-import { getStoreSettings } from "@/features/settings/server/queries";
+import { getPublicStoreSettings } from "@/features/settings/server/queries";
 import { navLinks } from "@/lib/nav";
 import { Logo } from "./Logo";
 
 export async function Footer() {
-  const { orderWhatsappNumber, contactInstagram, contactMapUrl, contactAddress, contactHours } = await getStoreSettings();
+  const { orderWhatsappNumber, contactInstagram, contactMapUrl, contactAddress, contactHours } = await getPublicStoreSettings();
   return (
     <footer className="mt-16 border-t border-primary/5 bg-surface pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="container-page grid grid-cols-1 gap-8 py-12 md:grid-cols-3">

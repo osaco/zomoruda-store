@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublicCatalog } from "@/lib/data/public-catalog";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getRepos } from "@/lib/data";
@@ -39,6 +40,7 @@ export async function saveEntity(_: EntityFormState, form: FormData): Promise<En
   } catch (e) {
     return { error: e instanceof Error ? e.message : "تعذّر الحفظ" };
   }
+  await invalidatePublicCatalog();
   revalidatePath("/", "layout");
   redirect(`/admin/${entity}`);
 }
@@ -52,6 +54,7 @@ export async function deleteEntity(form: FormData) {
   } catch {
     failed = true; // e.g. a category that still has products
   }
+  await invalidatePublicCatalog();
   revalidatePath("/", "layout");
   redirect(`/admin/${entity}${failed ? "?error=delete" : ""}`);
 }

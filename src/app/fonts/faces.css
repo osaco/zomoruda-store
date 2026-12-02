@@ -1,0 +1,431 @@
+/* Locally bundled font subsets from the existing storefront. See licenses/. */
+@font-face {
+  font-family:Cairo;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./cairo-normal-400-arabic-350b8.woff2) format("woff2");
+  unicode-range:u+06??,u+0750-077f,u+0870-0891,u+0897-08e1,u+08e3-08ff,u+200c-200e,u+2010-2011,u+204f,u+2e41,u+fb50-fdff,u+fe70-fe74,u+fe76-fefc,u+102e0-102fb,u+10e60-10e7e,u+10ec2-10ec7,u+10ec9-10eee,u+10ef?,u+1ee00-1ee03,u+1ee05-1ee1f,u+1ee21-1ee22,u+1ee24,u+1ee27,u+1ee29-1ee32,u+1ee34-1ee37,u+1ee39,u+1ee3b,u+1ee42,u+1ee47,u+1ee49,u+1ee4b,u+1ee4d-1ee4f,u+1ee51-1ee52,u+1ee54,u+1ee57,u+1ee59,u+1ee5b,u+1ee5d,u+1ee5f,u+1ee61-1ee62,u+1ee64,u+1ee67-1ee6a,u+1ee6c-1ee72,u+1ee74-1ee77,u+1ee79-1ee7c,u+1ee7e,u+1ee80-1ee89,u+1ee8b-1ee9b,u+1eea1-1eea3,u+1eea5-1eea9,u+1eeab-1eebb,u+1eef0-1eef1;
+}
+
+@font-face {
+  font-family:Cairo;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./cairo-normal-400-extended-5ec84.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Cairo;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./cairo-normal-400-latin-01f0c.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Cairo;
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+  src:url(./cairo-normal-400-arabic-350b8.woff2) format("woff2");
+  unicode-range:u+06??,u+0750-077f,u+0870-0891,u+0897-08e1,u+08e3-08ff,u+200c-200e,u+2010-2011,u+204f,u+2e41,u+fb50-fdff,u+fe70-fe74,u+fe76-fefc,u+102e0-102fb,u+10e60-10e7e,u+10ec2-10ec7,u+10ec9-10eee,u+10ef?,u+1ee00-1ee03,u+1ee05-1ee1f,u+1ee21-1ee22,u+1ee24,u+1ee27,u+1ee29-1ee32,u+1ee34-1ee37,u+1ee39,u+1ee3b,u+1ee42,u+1ee47,u+1ee49,u+1ee4b,u+1ee4d-1ee4f,u+1ee51-1ee52,u+1ee54,u+1ee57,u+1ee59,u+1ee5b,u+1ee5d,u+1ee5f,u+1ee61-1ee62,u+1ee64,u+1ee67-1ee6a,u+1ee6c-1ee72,u+1ee74-1ee77,u+1ee79-1ee7c,u+1ee7e,u+1ee80-1ee89,u+1ee8b-1ee9b,u+1eea1-1eea3,u+1eea5-1eea9,u+1eeab-1eebb,u+1eef0-1eef1;
+}
+
+@font-face {
+  font-family:Cairo;
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+  src:url(./cairo-normal-400-extended-5ec84.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Cairo;
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+  src:url(./cairo-normal-400-latin-01f0c.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Cairo Fallback;
+  src:local("Arial");
+  ascent-override:137.65%;
+  descent-override:60.32%;
+  line-gap-override:0.00%;
+  size-adjust:94.66%;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-arabic-6c80b.woff2) format("woff2");
+  unicode-range:u+06??,u+0750-077f,u+0870-0891,u+0897-08e1,u+08e3-08ff,u+200c-200e,u+2010-2011,u+204f,u+2e41,u+fb50-fdff,u+fe70-fe74,u+fe76-fefc,u+102e0-102fb,u+10e60-10e7e,u+10ec2-10ec7,u+10ec9-10eee,u+10ef?,u+1ee00-1ee03,u+1ee05-1ee1f,u+1ee21-1ee22,u+1ee24,u+1ee27,u+1ee29-1ee32,u+1ee34-1ee37,u+1ee39,u+1ee3b,u+1ee42,u+1ee47,u+1ee49,u+1ee4b,u+1ee4d-1ee4f,u+1ee51-1ee52,u+1ee54,u+1ee57,u+1ee59,u+1ee5b,u+1ee5d,u+1ee5f,u+1ee61-1ee62,u+1ee64,u+1ee67-1ee6a,u+1ee6c-1ee72,u+1ee74-1ee77,u+1ee79-1ee7c,u+1ee7e,u+1ee80-1ee89,u+1ee8b-1ee9b,u+1eea1-1eea3,u+1eea5-1eea9,u+1eeab-1eebb,u+1eef0-1eef1;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-extended-066ba.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-extended-deef0.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-latin-d653b.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-arabic-6c80b.woff2) format("woff2");
+  unicode-range:u+06??,u+0750-077f,u+0870-0891,u+0897-08e1,u+08e3-08ff,u+200c-200e,u+2010-2011,u+204f,u+2e41,u+fb50-fdff,u+fe70-fe74,u+fe76-fefc,u+102e0-102fb,u+10e60-10e7e,u+10ec2-10ec7,u+10ec9-10eee,u+10ef?,u+1ee00-1ee03,u+1ee05-1ee1f,u+1ee21-1ee22,u+1ee24,u+1ee27,u+1ee29-1ee32,u+1ee34-1ee37,u+1ee39,u+1ee3b,u+1ee42,u+1ee47,u+1ee49,u+1ee4b,u+1ee4d-1ee4f,u+1ee51-1ee52,u+1ee54,u+1ee57,u+1ee59,u+1ee5b,u+1ee5d,u+1ee5f,u+1ee61-1ee62,u+1ee64,u+1ee67-1ee6a,u+1ee6c-1ee72,u+1ee74-1ee77,u+1ee79-1ee7c,u+1ee7e,u+1ee80-1ee89,u+1ee8b-1ee9b,u+1eea1-1eea3,u+1eea5-1eea9,u+1eeab-1eebb,u+1eef0-1eef1;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-extended-066ba.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-extended-deef0.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Reem Kufi;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./reem-kufi-normal-500-latin-d653b.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Reem Kufi Fallback;
+  src:local("Arial");
+  ascent-override:113.51%;
+  descent-override:41.28%;
+  line-gap-override:0.00%;
+  size-adjust:96.90%;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:400;
+  font-display:swap;
+  src:url(./newsreader-italic-400-extended-eb251.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:400;
+  font-display:swap;
+  src:url(./newsreader-italic-400-extended-e92f8.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:400;
+  font-display:swap;
+  src:url(./newsreader-italic-400-latin-4b9bb.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:500;
+  font-display:swap;
+  src:url(./newsreader-italic-400-extended-eb251.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:500;
+  font-display:swap;
+  src:url(./newsreader-italic-400-extended-e92f8.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:500;
+  font-display:swap;
+  src:url(./newsreader-italic-400-latin-4b9bb.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:600;
+  font-display:swap;
+  src:url(./newsreader-italic-400-extended-eb251.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:600;
+  font-display:swap;
+  src:url(./newsreader-italic-400-extended-e92f8.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:italic;
+  font-weight:600;
+  font-display:swap;
+  src:url(./newsreader-italic-400-latin-4b9bb.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./newsreader-normal-400-extended-7088c.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./newsreader-normal-400-extended-665e9.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./newsreader-normal-400-latin-5611c.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./newsreader-normal-400-extended-7088c.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./newsreader-normal-400-extended-665e9.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:500;
+  font-display:swap;
+  src:url(./newsreader-normal-400-latin-5611c.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+  src:url(./newsreader-normal-400-extended-7088c.woff2) format("woff2");
+  unicode-range:u+0102-0103,u+0110-0111,u+0128-0129,u+0168-0169,u+01a0-01a1,u+01af-01b0,u+0300-0301,u+0303-0304,u+0308-0309,u+0323,u+0329,u+1ea0-1ef9,u+20ab;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+  src:url(./newsreader-normal-400-extended-665e9.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Newsreader;
+  font-style:normal;
+  font-weight:600;
+  font-display:swap;
+  src:url(./newsreader-normal-400-latin-5611c.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Newsreader Fallback;
+  src:local("Times New Roman");
+  ascent-override:69.68%;
+  descent-override:25.12%;
+  line-gap-override:0.00%;
+  size-adjust:105.48%;
+}
+
+@font-face {
+  font-family:Amiri;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./amiri-normal-400-arabic-5aae3.woff2) format("woff2");
+  unicode-range:u+06??,u+0750-077f,u+0870-0891,u+0897-08e1,u+08e3-08ff,u+200c-200e,u+2010-2011,u+204f,u+2e41,u+fb50-fdff,u+fe70-fe74,u+fe76-fefc,u+102e0-102fb,u+10e60-10e7e,u+10ec2-10ec7,u+10ec9-10eee,u+10ef?,u+1ee00-1ee03,u+1ee05-1ee1f,u+1ee21-1ee22,u+1ee24,u+1ee27,u+1ee29-1ee32,u+1ee34-1ee37,u+1ee39,u+1ee3b,u+1ee42,u+1ee47,u+1ee49,u+1ee4b,u+1ee4d-1ee4f,u+1ee51-1ee52,u+1ee54,u+1ee57,u+1ee59,u+1ee5b,u+1ee5d,u+1ee5f,u+1ee61-1ee62,u+1ee64,u+1ee67-1ee6a,u+1ee6c-1ee72,u+1ee74-1ee77,u+1ee79-1ee7c,u+1ee7e,u+1ee80-1ee89,u+1ee8b-1ee9b,u+1eea1-1eea3,u+1eea5-1eea9,u+1eeab-1eebb,u+1eef0-1eef1;
+}
+
+@font-face {
+  font-family:Amiri;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./amiri-normal-400-extended-ecb0c.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Amiri;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./amiri-normal-400-latin-8c2fd.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Amiri;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./amiri-normal-700-arabic-da6e5.woff2) format("woff2");
+  unicode-range:u+06??,u+0750-077f,u+0870-0891,u+0897-08e1,u+08e3-08ff,u+200c-200e,u+2010-2011,u+204f,u+2e41,u+fb50-fdff,u+fe70-fe74,u+fe76-fefc,u+102e0-102fb,u+10e60-10e7e,u+10ec2-10ec7,u+10ec9-10eee,u+10ef?,u+1ee00-1ee03,u+1ee05-1ee1f,u+1ee21-1ee22,u+1ee24,u+1ee27,u+1ee29-1ee32,u+1ee34-1ee37,u+1ee39,u+1ee3b,u+1ee42,u+1ee47,u+1ee49,u+1ee4b,u+1ee4d-1ee4f,u+1ee51-1ee52,u+1ee54,u+1ee57,u+1ee59,u+1ee5b,u+1ee5d,u+1ee5f,u+1ee61-1ee62,u+1ee64,u+1ee67-1ee6a,u+1ee6c-1ee72,u+1ee74-1ee77,u+1ee79-1ee7c,u+1ee7e,u+1ee80-1ee89,u+1ee8b-1ee9b,u+1eea1-1eea3,u+1eea5-1eea9,u+1eeab-1eebb,u+1eef0-1eef1;
+}
+
+@font-face {
+  font-family:Amiri;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./amiri-normal-700-extended-9c796.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Amiri;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./amiri-normal-700-latin-dd5f2.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Amiri Fallback;
+  src:local("Times New Roman");
+  ascent-override:112.47%;
+  descent-override:63.44%;
+  line-gap-override:0.00%;
+  size-adjust:99.94%;
+}
+
+@font-face {
+  font-family:Courier Prime;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./courier-prime-normal-400-extended-d76be.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Courier Prime;
+  font-style:normal;
+  font-weight:400;
+  font-display:swap;
+  src:url(./courier-prime-normal-400-latin-111c9.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Courier Prime;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./courier-prime-normal-700-extended-45982.woff2) format("woff2");
+  unicode-range:u+0100-02ba,u+02bd-02c5,u+02c7-02cc,u+02ce-02d7,u+02dd-02ff,u+0304,u+0308,u+0329,u+1d00-1dbf,u+1e00-1e9f,u+1ef2-1eff,u+2020,u+20a0-20ab,u+20ad-20c4,u+2113,u+2c60-2c7f,u+a720-a7ff;
+}
+
+@font-face {
+  font-family:Courier Prime;
+  font-style:normal;
+  font-weight:700;
+  font-display:swap;
+  src:url(./courier-prime-normal-700-latin-828e2.woff2) format("woff2");
+  unicode-range:u+00??,u+0131,u+0152-0153,u+02bb-02bc,u+02c6,u+02da,u+02dc,u+0304,u+0308,u+0329,u+2000-206f,u+20ac,u+2122,u+2191,u+2193,u+2212,u+2215,u+feff,u+fffd;
+}
+
+@font-face {
+  font-family:Courier Prime Fallback;
+  src:local("Arial");
+  ascent-override:58.08%;
+  descent-override:25.41%;
+  line-gap-override:0.00%;
+  size-adjust:134.50%;
+}
+
+:root {
+  --font-cairo:"Cairo","Cairo Fallback";
+  --font-reem-kufi:"Reem Kufi","Reem Kufi Fallback";
+  --font-newsreader:"Newsreader","Newsreader Fallback";
+  --font-amiri:"Amiri","Amiri Fallback";
+  --font-courier-prime:"Courier Prime","Courier Prime Fallback";
+}

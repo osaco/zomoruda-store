@@ -2,13 +2,12 @@ import { z } from "zod";
 import { FULFILLMENT_VALUES, PAYMENT_METHOD_VALUES } from "@/types/enums";
 import { isValidPsPhone } from "@/lib/phone";
 
-export const CARD_MESSAGE_MAX = 150;
-export const ITEM_NOTE_MAX = 250;
+import { CARD_MESSAGE_MAX, ITEM_NOTE_MAX } from "./limits";
 
 export const cartLineSchema = z.object({
-  productId: z.string().min(1),
+  productId: z.string().min(1).max(80),
   quantity: z.number().int().min(1).max(50),
-  options: z.array(z.object({ nameAr: z.string(), valueAr: z.string() })).default([]),
+  options: z.array(z.object({ nameAr: z.string().max(200), valueAr: z.string().max(200) })).max(50).default([]),
   customName: z.string().trim().max(40).nullish(),
   cardMessage: z.string().trim().max(CARD_MESSAGE_MAX, `رسالة الكرت ${CARD_MESSAGE_MAX} حرف كحد أقصى`).nullish(),
   itemNote: z.string().trim().max(ITEM_NOTE_MAX).nullish(),

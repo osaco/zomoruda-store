@@ -5,11 +5,11 @@ import {
   MapPin,
   MessageCircle,
 } from "lucide-react";
-import { getStoreSettings } from "@/features/settings/server/queries";
+import { getPublicStoreSettings } from "@/features/settings/server/queries";
 import { whatsappLink } from "@/lib/site";
 
 export async function ContactSection() {
-  const { contactInstagram, contactMapUrl, contactAddress, contactHours, orderWhatsappNumber } = await getStoreSettings();
+  const { contactInstagram, contactMapUrl, contactAddress, contactHours, orderWhatsappNumber } = await getPublicStoreSettings();
   return (
     <section className="bg-surface py-12 md:py-16">
       <div className="container-page grid gap-8 md:grid-cols-2 md:items-center">

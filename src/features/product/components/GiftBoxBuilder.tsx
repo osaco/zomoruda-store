@@ -6,9 +6,9 @@ import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import type { Product } from "@/types/db";
 import { AVAILABILITY_LABELS_AR } from "@/types/enums";
 import { formatPrice } from "@/lib/format";
-import { getProductStorefrontImage } from "@/lib/storefront-images";
+import { catalogImageSize, getProductStorefrontImage } from "@/lib/storefront-images";
 import { useCart, type CartLine, type CartOption } from "@/features/cart/store";
-import { CARD_MESSAGE_MAX, ITEM_NOTE_MAX } from "@/features/checkout/schemas";
+import { CARD_MESSAGE_MAX, ITEM_NOTE_MAX } from "@/features/checkout/limits";
 import { PhotoUploadField } from "./PhotoUploadField";
 
 type ProductChoice = {
@@ -176,7 +176,7 @@ export function GiftBoxBuilder({ box, products, ordersPaused }: { box: Product; 
           return (
             <article key={product.id} className={`card space-y-3 p-4 ${unavailable ? "opacity-60" : ""}`}>
               <div className="flex gap-3">
-                <Image src={image.src} alt={product.nameAr} width={80} height={80} sizes="80px" className="h-20 w-20 shrink-0 rounded-xl bg-primary-light object-contain p-1" />
+                <Image src={catalogImageSize(image.src, "small")} alt={product.nameAr} width={80} height={80} sizes="80px" className="h-20 w-20 shrink-0 rounded-xl bg-primary-light object-contain p-1" />
                 <div className="min-w-0 flex-1">
                   <h3 className="font-bold">{product.nameAr}</h3>
                   <p className="mt-1 text-sm text-primary">{formatPrice(product.price)} للقطعة</p>

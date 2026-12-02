@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { isSupabaseConfigured } from "@/lib/env";
 import { serverEnv } from "@/lib/server-env";
-import { getRepos } from "@/lib/data";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 function constantTimeEqual(left: string, right: string): boolean {
@@ -26,11 +25,11 @@ export async function GET(request: Request) {
   }
   if (!isSupabaseConfigured) return NextResponse.json({ ok: true, mode: "demo" });
   try {
-    const [{ data: expiredOrders, error }, zones] = await Promise.all([
+    const [{ data: expiredOrders, error }, counters] = await Promise.all([
       supabaseAdmin().rpc("expire_unconfirmed_orders"),
-      getRepos().zones.list(),
+      supabaseAdmin().rpc("prune_temporary_counters"),
     ]);
-    if (error) throw error;
+    if (error || counters.error) throw error ?? counters.error;
     const storage = supabaseAdmin();
     const unclaimed = await storage.rpc("unclaimed_uploads");
     if (unclaimed.error) throw unclaimed.error;
@@ -42,7 +41,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       ok: true,
       mode: "supabase",
-      zones: zones.length,
+      attachmentsRemoved: paths.length,
       expiredOrders: Number(expiredOrders ?? 0),
       at: new Date().toISOString(),
     });

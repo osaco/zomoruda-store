@@ -1,7 +1,9 @@
-import { sign } from "@/lib/signing";
+import { cookies } from "next/headers";
+import { sign, verify } from "@/lib/signing";
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { isSupabaseConfigured } from "@/lib/env";
+import { validUploadChallenge } from "@/features/uploads/verify-challenge";
+import { env, isSupabaseConfigured } from "@/lib/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getRequestIp, isRateLimited } from "@/lib/rate-limit";
 import { hasImageSignature, imageFileExtension, readUploadForm, isBodyTooLarge } from "@/lib/image-upload";
@@ -56,7 +58,23 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { error } = await supabaseAdmin()
+    if (!await validUploadChallenge(form?.get("challenge") ?? null, new URL(env.NEXT_PUBLIC_SITE_URL).hostname)) {
+      return NextResponse.json({ ok: false, error: "أعيدي التحقق قبل رفع المرفق." }, { status: 403 });
+    }
+    const jar = await cookies();
+    const [id, signature] = (jar.get("zm-upload-session")?.value ?? "").split(".");
+    const sessionId = id && verify("upload-session:" + id, signature) ? id : crypto.randomUUID();
+    if (sessionId !== id) jar.set("zm-upload-session", sessionId + "." + sign("upload-session:" + sessionId), {
+      path: "/api/upload", httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", maxAge: 172800,
+    });
+    if (await isRateLimited("upload-session", sessionId, 24, 86400)) {
+      return NextResponse.json({ ok: false, error: "تجاوزتِ حد المرفقات اليومي." }, { status: 429 });
+    }
+    const db = supabaseAdmin();
+    const quota = await db.rpc("reserve_cart_upload", { p_cart: sign("upload:" + draft.data), p_bytes: file.size });
+    if (quota.error) throw quota.error;
+    if (!quota.data) return NextResponse.json({ ok: false, error: "حد مرفقات السلة 12 ملفاً ومجموع 16 ميجابايت خلال يومين." }, { status: 429 });
+    const { error } = await db
       .storage.from("uploads")
       .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
     if (error) return NextResponse.json({ ok: false, error: "فشل حفظ الملف المرفق" }, { status: 500 });

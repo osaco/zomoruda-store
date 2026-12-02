@@ -1,3 +1,4 @@
+import { publicCatalogRead } from "@/lib/data/public-catalog";
 import "server-only";
 import { cache } from "react";
 import { site } from "@/lib/site";
@@ -20,3 +21,13 @@ export const getStoreSettings = cache(async (): Promise<StoreSettings> => {
     announcement: all.get(SETTING_KEYS.announcement) ?? "",
   };
 });
+
+// Whitelist the fields used by the public layout. Checkout and admin use live settings.
+export const getPublicStoreSettings = cache(() => publicCatalogRead("storefront-settings", async () => {
+  const s = await getStoreSettings();
+  return {
+    homeHero: s.homeHero, homeBox: s.homeBox, ordersPaused: s.ordersPaused, ordersPausedMessage: s.ordersPausedMessage,
+    announcement: s.announcement, orderWhatsappNumber: s.orderWhatsappNumber, contactInstagram: s.contactInstagram,
+    contactAddress: s.contactAddress, contactHours: s.contactHours, contactMapUrl: s.contactMapUrl,
+  };
+}));

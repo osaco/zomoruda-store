@@ -1,18 +1,12 @@
 import "server-only";
+import { publicCatalogRead } from "@/lib/data/public-catalog";
 import { cache } from "react";
 import { getRepos } from "@/lib/data";
 import type { Product } from "@/types/db";
 import { isPieceAvailable, selectFeaturedPieces } from "../lib/select-featured";
 
-// Public catalog reads only. Cache successful results briefly per warm Worker.
-function publicHomeRead<T>(read: () => Promise<T>) {
-  let last: { value: T; expires: number } | undefined;
-  return cache(async () => {
-    if (last && last.expires > Date.now()) return last.value;
-    const value = await read();
-    last = { value, expires: Date.now() + 60_000 };
-    return value;
-  });
+function publicHomeRead<T>(key: string, read: () => Promise<T>) {
+  return cache(() => publicCatalogRead(key, read));
 }
 
 /**
@@ -21,7 +15,7 @@ function publicHomeRead<T>(read: () => Promise<T>) {
  */
 
 /** Occasions for the editorial index, active only, in store order. */
-export const getHomeOccasions = publicHomeRead(async () => {
+export const getHomeOccasions = publicHomeRead("home-occasions", async () => {
   const occasions = await getRepos().occasions.list();
   return occasions
     .filter((o) => o.isActive)
@@ -35,7 +29,7 @@ export const getHomeOccasions = publicHomeRead(async () => {
  * best-selling stock so the editorial grid is never half-empty. See
  * `selectFeaturedPieces` for the exact rule.
  */
-export const getFeaturedPieces = publicHomeRead(async (): Promise<Product[]> => {
+export const getFeaturedPieces = publicHomeRead("home-featured", async (): Promise<Product[]> => {
   const products = getRepos().products;
   const featured = await products.featured(3);
   if (featured.length === 3) return featured;
@@ -43,7 +37,7 @@ export const getFeaturedPieces = publicHomeRead(async (): Promise<Product[]> => 
 });
 
 /** Find the first box shoppers can actually configure. */
-export const getHomeGiftBox = publicHomeRead(async () => {
+export const getHomeGiftBox = publicHomeRead("home-box", async () => {
   const { items } = await getRepos().products.list({ giftBoxesOnly: true, perPage: 20 });
   const box = items.find(product => isPieceAvailable(product) && product.giftBoxCapacity && product.giftBoxProductIds?.length !== 0);
   return box ? { slug: box.slug, nameAr: box.nameAr } : null;

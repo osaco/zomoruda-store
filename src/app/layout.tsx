@@ -2,59 +2,11 @@ import { IntroHead } from "@/features/home/components/AppIntro";
 import type { Metadata, Viewport } from "next";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { Amiri, Cairo, Courier_Prime, Newsreader, Reem_Kufi } from "next/font/google";
+import "./fonts/faces.css";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { env } from "@/lib/env";
 import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
-
-/**
- * Both families are self-hosted by next/font (no external <link>).
- * `display: swap` plus matched fallback metrics keep the CLS at ~0 while the
- * real face streams in.
- */
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "600"],
-  variable: "--font-cairo",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-const reemKufi = Reem_Kufi({
-  subsets: ["arabic", "latin"],
-  weight: ["500", "700"],
-  variable: "--font-reem-kufi",
-  display: "swap",
-  preload: true,
-  adjustFontFallback: true,
-});
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-newsreader",
-  display: "swap",
-  adjustFontFallback: true,
-});
-
-const amiri = Amiri({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  variable: "--font-amiri",
-  display: "swap",
-  adjustFontFallback: true,
-});
-
-const courierPrime = Courier_Prime({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-courier-prime",
-  display: "swap",
-  adjustFontFallback: true,
-});
 
 const ogImagePath = join(process.cwd(), "public", "og-image.png");
 const hasOgImage = existsSync(ogImagePath);
@@ -106,7 +58,6 @@ export default function RootLayout({
       // Tells Next.js the global `scroll-behavior: smooth` is intentional, so
       // it can still jump instantly on route transitions instead of gliding.
       data-scroll-behavior="smooth"
-      className={`${cairo.variable} ${reemKufi.variable} ${newsreader.variable} ${amiri.variable} ${courierPrime.variable}`}
     >
       <head><IntroHead /></head>
       <body className="flex min-h-dvh flex-col">

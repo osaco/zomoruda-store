@@ -10,5 +10,5 @@ export async function GET(request: Request) {
   if (!isSupabaseConfigured || path.startsWith("demo/")) return new Response("الملف غير متاح في الوضع التجريبي", { status: 404 });
   const { data, error } = await supabaseAdmin().storage.from("uploads").createSignedUrl(path, 300);
   if (error || !data) return new Response("الملف غير موجود", { status: 404 });
-  return NextResponse.redirect(data.signedUrl);
+  return NextResponse.redirect(data.signedUrl, { headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" } });
 }

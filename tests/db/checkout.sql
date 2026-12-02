@@ -1,0 +1,27 @@
+begin;
+do $$
+declare
+  cat uuid; sku uuid; saved uuid; retried uuid; draft jsonb;
+  phone text := '0590000000';
+begin
+  insert into public.categories(name_ar,slug) values ('Fixture','fixture-category') returning id into cat;
+  insert into public.products(name_ar,slug,category_id,stock_qty,price) values ('Fixture','fixture-product',cat,2,25) returning id into sku;
+  draft := jsonb_build_object('customerName','Fixture','customerPhone',phone,'fulfillment','pickup',
+      'paymentMethod','cash_on_delivery','deliveryFee',0,'discount',0,'total',25,'subtotal',25,
+      'items',jsonb_build_array(jsonb_build_object('productId',sku,'price',25,'lineTotal',25,'quantity',1,'options','[]'::jsonb)));
+  saved := public.submit_checkout(repeat('t',43),draft,'Fixture',phone,null,null);
+  retried := public.submit_checkout(repeat('t',43),draft,'Fixture',phone,null,null);
+  if saved is null or retried is distinct from saved or (select stock_qty from public.products where id=sku) <> 1 then
+    raise exception 'Retry changed order or inventory';
+  end if;
+  perform public.submit_checkout(repeat('u',43),draft,'Fixture',phone,null,null);
+  begin
+    perform public.submit_checkout(repeat('v',43),draft,'Fixture',phone,null,null);
+    raise exception 'Pending order limit missing';
+  exception when raise_exception then
+    if sqlerrm <> 'PENDING_LIMIT' then raise; end if;
+  end;
+  perform public.transition_order_status(saved,'cancelled','fixture','fixture');
+  if (select stock_qty from public.products where id=sku) <> 1 then raise exception 'Cancellation failed to return stock'; end if;
+end $$;
+rollback;

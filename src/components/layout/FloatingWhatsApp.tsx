@@ -4,12 +4,12 @@ import { MessageCircle } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { defaultWhatsappMessage, whatsappLink } from "@/lib/site";
 
-export function FloatingWhatsApp() {
+export function FloatingWhatsApp({ whatsappNumber }: { whatsappNumber: string }) {
   const pathname = usePathname();
   if (pathname === "/cart" || pathname === "/checkout" || pathname.startsWith("/product/")) return null;
   return (
     <a
-      href={whatsappLink(defaultWhatsappMessage)}
+      href={whatsappLink(defaultWhatsappMessage, whatsappNumber)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="تواصل معنا على واتساب"

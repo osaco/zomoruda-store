@@ -15,7 +15,7 @@ const items = [
   { href: "/cart", label: "السلة", icon: ShoppingBag, badge: true },
 ] as const;
 
-export function BottomNav() {
+export function BottomNav({ whatsappNumber }: { whatsappNumber: string }) {
   const pathname = usePathname();
 
   return (
@@ -52,7 +52,7 @@ export function BottomNav() {
         })}
         <li className="flex-1">
           <a
-            href={whatsappLink(defaultWhatsappMessage)}
+            href={whatsappLink(defaultWhatsappMessage, whatsappNumber)}
             target="_blank"
             rel="noopener noreferrer"
             className="tap flex flex-col items-center justify-center gap-1 py-2.5 text-xs font-medium text-emerald transition duration-200 hover:text-emerald/80"

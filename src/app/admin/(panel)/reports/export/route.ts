@@ -38,6 +38,6 @@ export async function GET(request: Request) {
   });
   const name = customerExport ? "customers" : `orders-${days}d`;
   return new Response(stream, {
-    headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="zomoruda-${name}.csv"` },
+    headers: { "Cache-Control": "private, no-store", "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="zomoruda-${name}.csv"` },
   });
 }

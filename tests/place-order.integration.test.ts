@@ -34,7 +34,7 @@ describe("placeOrder (demo adapter)", () => {
       items: [{ productId: product.id, quantity: 2, options: [{ nameAr: "اللون", valueAr: "روز جولد" }], customName: "نور", itemNote: "تغليف بسيط" }],
     };
     const res = await placeOrder(payload);
-    const retry = await placeOrder(payload);
+    const retry = await placeOrder({ ...payload, notes: "تعديل بعد انقطاع الاتصال" });
     expect(retry.ok && res.ok && retry.data.orderNumber === res.data.orderNumber).toBe(true);
 
     expect(res.ok).toBe(true);
@@ -50,7 +50,7 @@ describe("placeOrder (demo adapter)", () => {
     confirmation.set("orderNumber", res.data.orderNumber);
     confirmation.set("intent", "confirm");
     const denied = await trackOrderAction({}, confirmation);
-    expect(denied.order).toEqual({ orderNumber: res.data.orderNumber, status: "new", fulfillment: "delivery", canConfirm: false });
+    expect(denied.order).toBeUndefined();
     expect(denied.error).toBeDefined();
     confirmation.set("token", token);
     expect((await trackOrderAction({}, confirmation)).order?.status).toBe("confirmed");

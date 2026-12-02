@@ -13,7 +13,10 @@ export const getOccasionBySlug = cache((slug: string) => publicCatalogRead("occa
 export const getProductBySlug = cache(async (slug: string) => {
   // Some adapters pass percent-encoded dynamic segments to the page.
   const decoded = /%[a-f0-9]{2}/i.test(slug) ? safelyDecodeSlug(slug) : slug;
-  return publicCatalogRead("product/" + decoded, () => getRepos().products.getBySlug(decoded));
+  return publicCatalogRead("product/" + decoded, async () => {
+    const product = await getRepos().products.getBySlug(decoded);
+    return product?.isActive ? product : null;
+  });
 });
 
 function safelyDecodeSlug(value: string) {
@@ -56,5 +59,6 @@ export function parseCatalogParams(params: CatalogSearchParams): ProductQuery {
 }
 
 export function listProducts(query: ProductQuery) {
+  if (query.includeInactive || query.search) return getRepos().products.list(query);
   return publicCatalogRead("list/" + JSON.stringify(query), () => getRepos().products.list(query));
 }

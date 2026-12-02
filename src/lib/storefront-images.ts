@@ -102,3 +102,8 @@ export function getCategoryStorefrontImage(category: Category): StorefrontImage 
     alt: category.nameAr,
   };
 }
+
+/** Only versioned families created by the admin upload route have derivatives. */
+export function catalogImageSize(url: string, size: "small" | "medium") {
+  return url.replace(/(\/catalog\/[a-f0-9-]{36}\/)large\.(webp|jpg)$/, "$1" + size + ".$2");
+}

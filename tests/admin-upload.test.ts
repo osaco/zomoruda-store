@@ -1,0 +1,36 @@
+import { beforeEach, expect, it, vi } from "vitest";
+const { session, upload } = vi.hoisted(() => ({ session: vi.fn(), upload: vi.fn() }));
+vi.mock("@/features/auth/session", () => ({ getActiveSession: session }));
+vi.mock("@/lib/env", () => ({ isSupabaseConfigured: true }));
+vi.mock("@/lib/rate-limit", () => ({ getRequestIp: async () => "local", isRateLimited: async () => false }));
+vi.mock("@/lib/supabase/admin", () => ({
+  supabaseAdmin: () => ({ storage: { from: () => ({ upload, getPublicUrl: (path: string) => ({ data: { publicUrl: path } }) }) } }),
+}));
+import { POST } from "@/app/api/admin/upload/route";
+
+function request() {
+  const data = new FormData();
+  for (const name of ["small", "medium", "file"]) {
+    data.set(name, new File(["RIFFxxxxWEBPimage"], "fixture.webp", { type: "image/webp" }));
+  }
+  return new Request("http://localhost/api/admin/upload", { method: "POST", body: data });
+}
+beforeEach(() => { vi.clearAllMocks(); });
+it("denies anonymous and staff uploads", async () => {
+  session.mockResolvedValueOnce(null).mockResolvedValueOnce({ role: "staff" });
+  expect((await POST(request())).status).toBe(401);
+  expect((await POST(request())).status).toBe(403);
+  expect(upload).not.toHaveBeenCalled();
+});
+it("publishes a versioned URL after saving all three variants", async () => {
+  session.mockResolvedValue({ role: "admin" }); upload.mockResolvedValue({ error: null });
+  const res = await POST(request());
+  expect(res.status).toBe(200);
+  const { url } = await res.json();
+  expect(upload.mock.calls.map(([key]) => key)).toEqual(["small", "medium", "large"].map(size => url.replace("large.webp", size + ".webp")));
+});
+it("does not publish a partial group", async () => {
+  session.mockResolvedValue({ role: "admin" }); upload.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: new Error() });
+  expect((await (await POST(request())).json()).ok).toBe(false);
+  expect(upload).toHaveBeenCalledTimes(2);
+});

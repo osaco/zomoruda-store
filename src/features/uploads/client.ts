@@ -24,7 +24,7 @@ function validateImageType(file: File) {
 }
 
 /** Uploads an image (receipt or print photo) and returns its storage path. */
-export async function uploadImage(file: File, kind: "receipt" | "photo"): Promise<string> {
+export async function uploadImage(file: File, kind: "receipt" | "photo", token = ""): Promise<string> {
   validateImageType(file);
   if (file.size > MAX_CUSTOM_UPLOAD_SOURCE_BYTES) {
     throw new Error(`الحد الأقصى للصورة الأصلية ${MAX_CUSTOM_UPLOAD_SOURCE_MB} ميجابايت`);
@@ -52,6 +52,7 @@ export async function uploadImage(file: File, kind: "receipt" | "photo"): Promis
   }
   const body = new FormData();
   body.set("file", uploadFile, filename);
+  if (token) body.set("challenge", token);
   body.set("kind", kind);
   body.set("draftId", cartDraftId());
   const res = await fetch("/api/upload", { method: "POST", body });
@@ -79,6 +80,10 @@ async function uploadOptimizedImage(file: File, preset: keyof typeof IMAGE_PRESE
   const body = new FormData();
   const ext = optimized.type === "image/webp" ? "webp" : "jpg";
   body.set("file", optimized, `${file.name.replace(/\.[^.]+$/u, "") || "image"}.${ext}`);
+  for (const [size, maxDimension, targetBytes] of [["small", 480, 70 * 1024], ["medium", 800, 120 * 1024]] as const) {
+    const variant = await optimizeImage(file, { maxDimension, targetBytes, startQuality: 0.8 });
+    body.set(size, variant, size + "." + ext);
+  }
   const res = await fetch("/api/admin/upload", { method: "POST", body });
   const json = (await res.json()) as { ok: boolean; url?: string; error?: string };
   if (!json.ok || !json.url) throw new Error(json.error ?? "تعذّر رفع الصورة");
@@ -105,6 +110,7 @@ async function optimizeImage(
     const image = new Image();
     image.src = objectUrl;
     await image.decode().catch(() => {
+      URL.revokeObjectURL(objectUrl!);
       throw new ImageDecodeError();
     });
     source = image;

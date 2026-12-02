@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Loading from "../(store)/loading";
-import { getStoreSettings } from "@/features/settings/server/queries";
+import { getPublicStoreSettings } from "@/features/settings/server/queries";
 import type { Metadata } from "next";
 import { env } from "@/lib/env";
 import { serializeJsonLd } from "@/lib/json-ld";
@@ -16,7 +16,7 @@ import { getHomeGiftBox, getHomeOccasions } from "@/features/home/server/queries
 
 export const revalidate = 60;
 
-const title = "زُمُرّدة — هدايا تُشبه من تُهديها";
+const title = site.nameAr + " — هدايا تُشبه من تُهديها";
 const description =
   "متجر زُمُرّدة للهدايا في غزة، الرمال — مفترق البلميرا. بوكسات وورد وعطور وإكسسوارات مرتّبة، نوصلها في موعدها.";
 
@@ -51,8 +51,8 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const settings = await getStoreSettings();
-  return <><Hero addressAr={settings.contactAddress} image={settings.homeHero} /><Suspense fallback={<Loading />}><HomeSections boxImage={settings.homeBox} /></Suspense></>;
+  const settings = await getPublicStoreSettings();
+  return <><Hero whatsappNumber={settings.orderWhatsappNumber} addressAr={settings.contactAddress} image={settings.homeHero} /><Suspense fallback={<Loading />}><HomeSections boxImage={settings.homeBox} /></Suspense></>;
 }
 
 async function HomeSections({ boxImage }: { boxImage: string }) {

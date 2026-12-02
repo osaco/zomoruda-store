@@ -1,15 +1,15 @@
 // Zomoruda service worker: offline fallback + cache-first for static assets.
-const CACHE = "zomoruda-v6";
+const CACHE = "zomoruda-v7";
 const OFFLINE_URL = "/offline";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/home/intro-flight.webp", "/home/intro-logo.webp", "/home/butterfly-intro.webp", OFFLINE_URL, "/icons/icon-192.png", "/placeholder.png"])));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/home/intro-flight.webp", "/home/intro-logo.webp", OFFLINE_URL, "/icons/icon-192.png", "/placeholder.png"])));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(Promise.all([
-    self.registration.navigationPreload?.enable(),
+    self.registration.navigationPreload?.disable(),
     caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("zomoruda-") && key !== CACHE).map((key) => caches.delete(key)))),
   ]).then(() => self.clients.claim()));
 });
@@ -38,17 +38,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (request.mode === "navigate") {
-    event.respondWith(Promise.resolve(event.preloadResponse).catch(() => undefined).then(response => response ?? fetch(request)).catch(() => caches.match(OFFLINE_URL)));
+    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
     return;
   }
-  if (url.pathname.startsWith("/_next/static") || url.pathname.startsWith("/_next/image") || url.pathname.startsWith("/icons")) {
+  if (url.pathname.startsWith("/_next/static") || url.pathname.startsWith("/icons")) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>
           hit ||
           fetch(request).then((res) => {
             const copy = res.clone();
-            if (res.ok) event.waitUntil(caches.open(CACHE).then((c) => c.put(request, copy)));
+            if (res.ok && !request.url.includes("?") && !/private|no-store/i.test(res.headers.get("cache-control") || "")) {
+              event.waitUntil(caches.open(CACHE).then(async (cache) => {
+                await cache.put(request, copy);
+                const runtime = (await cache.keys()).filter(key => new URL(key.url).pathname.startsWith("/_next/static/"));
+                await Promise.all(runtime.slice(0, Math.max(0, runtime.length - 80)).map(key => cache.delete(key)));
+              }).catch(() => {}));
+            }
             return res;
           }),
       ),

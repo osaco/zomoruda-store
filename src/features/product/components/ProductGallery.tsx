@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { X, ZoomIn } from "lucide-react";
 import type { Product } from "@/types/db";
 import { cn } from "@/lib/utils";
-import { getProductGalleryImages } from "@/lib/storefront-images";
+import { catalogImageSize, getProductGalleryImages } from "@/lib/storefront-images";
 
 export function ProductGallery({ product }: { product: Product }) {
   const track = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export function ProductGallery({ product }: { product: Product }) {
         >
           {images.map((image, i) => (
             <button key={image.src} type="button" onClick={() => setZoom(true)} className="relative aspect-square min-w-full snap-center" aria-label="تكبير الصورة">
-              <Image src={image.src} alt={image.alt} fill priority={i === 0} sizes="(min-width:1024px) 50vw, 100vw" className="object-contain" />
+              <Image src={catalogImageSize(image.src, "medium")} alt={image.alt} fill priority={i === 0} sizes="(min-width:1024px) 50vw, 100vw" className="object-contain" />
             </button>
           ))}
         </div>
@@ -61,7 +61,7 @@ export function ProductGallery({ product }: { product: Product }) {
               aria-label={`الصورة ${i + 1}`}
               className={cn("tap relative h-16 w-16 overflow-hidden rounded-image border-2 bg-primary-light p-1", i === active ? "border-primary" : "border-transparent")}
             >
-              <Image src={image.src} alt="" fill sizes="64px" className="object-contain" />
+              <Image src={catalogImageSize(image.src, "small")} alt="" fill sizes="64px" className="object-contain" />
             </button>
           ))}
         </div>

@@ -6,11 +6,12 @@ import { env } from "@/lib/env";
 import { site } from "@/lib/site";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProductShowcase } from "@/features/catalog/components/ProductShowcase";
+import { publicCatalogRead } from "@/lib/data/public-catalog";
 import { getCategories, getProductBySlug } from "@/features/catalog/server/queries";
 import { ProductGallery } from "@/features/product/components/ProductGallery";
 import { ProductPurchasePanel } from "@/features/product/components/ProductPurchasePanel";
 import { GiftBoxBuilder } from "@/features/product/components/GiftBoxBuilder";
-import { getStoreSettings } from "@/features/settings/server/queries";
+import { getPublicStoreSettings } from "@/features/settings/server/queries";
 import { serializeJsonLd } from "@/lib/json-ld";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -37,8 +38,8 @@ export default async function ProductPage({ params }: Props) {
 
   const [categories, related, settings, giftBoxContents] = await Promise.all([
     getCategories(),
-    getRepos().products.related(product.id, 4),
-    getStoreSettings(),
+    publicCatalogRead("related/" + product.id, () => getRepos().products.related(product.id, 4, product.categoryId)),
+    getPublicStoreSettings(),
     product.isGiftBox ? giftBoxProducts(false, product.giftBoxProductIds) : Promise.resolve([]),
   ]);
   const category = categories.find((c) => c.id === product.categoryId);
@@ -70,7 +71,7 @@ export default async function ProductPage({ params }: Props) {
         {product.isGiftBox ? (
           <GiftBoxBuilder box={product} products={giftBoxContents} ordersPaused={settings.ordersPaused} />
         ) : (
-          <ProductPurchasePanel product={product} ordersPaused={settings.ordersPaused} />
+          <ProductPurchasePanel siteUrl={env.NEXT_PUBLIC_SITE_URL} whatsappNumber={settings.orderWhatsappNumber} product={product} ordersPaused={settings.ordersPaused} />
         )}
       </div>
       <ProductShowcase title="قد يعجبكِ أيضاً" products={related} />

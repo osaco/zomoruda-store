@@ -7,7 +7,7 @@ import { hasImageSignature, imageFileExtension, readUploadForm, isBodyTooLarge }
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/heif"];
 const MAX_BYTES = 200 * 1024;
-const MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES = 410 * 1024;
 
 /** Product image upload (admin only) -> public "products" bucket, returns a public URL. */
 export async function POST(request: Request) {
@@ -45,14 +45,43 @@ export async function POST(request: Request) {
   }
 
   const ext = imageFileExtension(file.type);
-  const path = `${crypto.randomUUID()}.${ext}`;
+  const folder = "catalog/" + crypto.randomUUID();
+  const files: [string, File][] = [];
+  const hasVariants = form?.has("small") || form?.has("medium");
+  if (hasVariants) {
+    for (const [size, limit] of [["small", 70], ["medium", 120]] as const) {
+      const variant = form?.get(size);
+      if (!(variant instanceof File) || variant.type !== file.type || variant.size > limit * 1024 ||
+          !(await hasImageSignature(variant))) {
+        return NextResponse.json({ ok: false, error: "تعذّر التحقق من نسخ الصورة." }, { status: 400 });
+      }
+      files.push([folder + "/" + size + "." + ext, variant]);
+    }
+  }
+  // Publish the returned original only after both derivatives exist.
+  const path = hasVariants ? folder + "/large." + ext : folder + "/original." + ext;
+  files.push([path, file]);
   try {
+    const origin = process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN;
+    if (origin) {
+      const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+      const context = await getCloudflareContext({ async: true });
+      const bucket = (context.env as { CATALOG_MEDIA?: {
+        put(key: string, data: ArrayBuffer, options: { httpMetadata: { contentType: string; cacheControl: string } }): Promise<unknown>
+      } }).CATALOG_MEDIA;
+      if (!bucket) throw new Error("Missing CATALOG_MEDIA binding");
+      for (const [key, image] of files) {
+        await bucket.put(key, await image.arrayBuffer(), { httpMetadata: { contentType: image.type, cacheControl: "public, max-age=31536000, immutable" } });
+      }
+      return NextResponse.json({ ok: true, url: new URL(path, origin).href });
+    }
     const storage = supabaseAdmin().storage.from("products");
-    const { error } = await storage.upload(path, Buffer.from(await file.arrayBuffer()), {
-      contentType: file.type,
-      upsert: false,
-    });
-    if (error) return NextResponse.json({ ok: false, error: "فشل الرفع" }, { status: 500 });
+    for (const [key, image] of files) {
+      const { error } = await storage.upload(key, await image.arrayBuffer(), {
+        contentType: image.type, cacheControl: "31536000", upsert: false,
+      });
+      if (error) throw error;
+    }
     return NextResponse.json({ ok: true, url: storage.getPublicUrl(path).data.publicUrl });
   } catch {
     return NextResponse.json({ ok: false, error: "تعذر رفع الصورة حالياً" }, { status: 503 });

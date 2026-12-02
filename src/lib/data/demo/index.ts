@@ -168,6 +168,11 @@ export function createDemoRepositories(): Repositories {
       },
     },
     products: {
+      async occasionShowcases() {
+        return Object.fromEntries(state().occasions.filter(o => o.isActive).map(o => [
+          o.id, clone(sortProducts(state().products.filter(p => p.isActive && p.occasionIds.includes(o.id)), "best_selling").slice(0, 4)),
+        ]));
+      },
       async list(query = {}) {
         const filtered = state().products.filter((p) => matchesQuery(p, query));
         return clone(paginate(sortProducts(filtered, query.sort), query.page, query.perPage));
@@ -273,9 +278,10 @@ export function createDemoRepositories(): Repositories {
       async salesSummary(days) {
         return summarizeSales(await this.all({ from: daysAgoIso(days) }), days);
       },
-      async byCheckoutKey(key) {
+      async byCheckoutKey(key, legacyKey) {
         const s = state();
-        const order = s.orders.find(o => o.id === s.checkoutIds?.get(key));
+        const id = s.checkoutIds?.get(key) ?? (legacyKey ? s.checkoutIds?.get(legacyKey) : undefined);
+        const order = s.orders.find(o => o.id === id);
         return order ? clone(order) : null;
       },
       async placeCheckoutOrder(input, customerInput, couponId, key) {
@@ -338,6 +344,10 @@ export function createDemoRepositories(): Repositories {
       async getById(id) {
         return clone(state().orders.find((o) => o.id === id) ?? null);
       },
+      async countPending(phone) {
+        return (await this.list({ customerPhone: phone, status: "new", perPage: 1 })).total;
+      },
+      async trackingSummary(orderNumber) { return this.getByNumber(orderNumber); },
       async getByNumber(orderNumber) {
         const normalized = orderNumber.trim().toUpperCase();
         return clone(state().orders.find((o) => o.orderNumber === normalized) ?? null);

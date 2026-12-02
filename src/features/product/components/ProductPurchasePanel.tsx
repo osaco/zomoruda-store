@@ -7,16 +7,15 @@ import { AVAILABILITY_LABELS_AR } from "@/types/enums";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
 import { discountPercent, formatPrice } from "@/lib/format";
-import { env } from "@/lib/env";
 import { whatsappLink } from "@/lib/site";
 import { getProductStorefrontImage } from "@/lib/storefront-images";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/features/cart/store";
-import { CARD_MESSAGE_MAX, ITEM_NOTE_MAX } from "@/features/checkout/schemas";
+import { CARD_MESSAGE_MAX, ITEM_NOTE_MAX } from "@/features/checkout/limits";
 import { productWhatsappMessage } from "@/features/orders/lib/whatsapp-message";
 import { PhotoUploadField } from "./PhotoUploadField";
 
-export function ProductPurchasePanel({ product, ordersPaused }: { product: Product; ordersPaused: boolean }) {
+export function ProductPurchasePanel({ product, ordersPaused, siteUrl, whatsappNumber }: { product: Product; ordersPaused: boolean; siteUrl: string; whatsappNumber: string }) {
   const add = useCart((s) => s.add);
   const [selected, setSelected] = useState<Record<string, string>>(() =>
     Object.fromEntries(product.options.filter((o) => o.isRequired && o.values[0]).map((o) => [o.nameAr, o.values[0].valueAr])),
@@ -75,7 +74,7 @@ export function ProductPurchasePanel({ product, ordersPaused }: { product: Produ
   });
 
   const share = async () => {
-    const url = `${env.NEXT_PUBLIC_SITE_URL}/product/${product.slug}`;
+    const url = `${siteUrl}/product/${product.slug}`;
     if (navigator.share) await navigator.share({ title: product.nameAr, url }).catch(() => {});
     else {
       await navigator.clipboard.writeText(url);
@@ -176,7 +175,7 @@ export function ProductPurchasePanel({ product, ordersPaused }: { product: Produ
 
       <div className="flex gap-3">
         <a
-          href={whatsappLink(productWhatsappMessage(product, unitPrice, env.NEXT_PUBLIC_SITE_URL, chosen))}
+          href={whatsappLink(productWhatsappMessage(product, unitPrice, siteUrl, chosen), whatsappNumber)}
           target="_blank"
           rel="noopener noreferrer"
           className="btn flex-1 border border-emerald/30 bg-emerald/10 text-emerald hover:bg-emerald hover:text-white transition"

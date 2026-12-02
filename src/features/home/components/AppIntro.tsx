@@ -27,8 +27,9 @@ const startIntro = `
     root.dataset.zmLaunch = "logo";
     timer = setTimeout(finish, 1400);
   }
-  timer = setTimeout(showLogo, 5500);
+  timer = setTimeout(showLogo, 3000);
   const butterfly = new Image();
+  if (navigator.connection?.saveData) { showLogo(); return; }
   butterfly.src = "/home/butterfly-intro.webp";
   butterfly.decode().then(() => {
     if (root.dataset.zmLaunch !== "flight") return;

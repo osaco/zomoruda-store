@@ -108,13 +108,14 @@ export interface OccasionRepository extends CrudRepository<Occasion> {
 }
 
 export interface ProductRepository {
+  occasionShowcases(): Promise<Record<string, Product[]>>;
   list(query?: ProductQuery): Promise<Paginated<Product>>;
   getById(id: Id): Promise<Product | null>;
   getBySlug(slug: string): Promise<Product | null>;
   getManyByIds(ids: Id[]): Promise<Product[]>;
   featured(limit?: number): Promise<Product[]>;
   newest(limit?: number): Promise<Product[]>;
-  related(productId: Id, limit?: number): Promise<Product[]>;
+  related(productId: Id, limit?: number, categoryId?: Id): Promise<Product[]>;
   create(input: ProductInput): Promise<Product>;
   update(id: Id, input: ProductInput): Promise<Product | null>;
   remove(id: Id): Promise<void>;
@@ -137,7 +138,7 @@ export interface CustomerRepository {
 
 export interface OrderRepository {
   salesSummary(days: number): Promise<import("@/features/reports/lib/analytics").SalesSummary>;
-  byCheckoutKey(key: string): Promise<Order | null>;
+  byCheckoutKey(key: string, legacyKey?: string): Promise<Order | null>;
   placeCheckoutOrder(
     input: NewOrderRecord,
     customer: UpsertCustomerInput,
@@ -145,6 +146,8 @@ export interface OrderRepository {
     checkoutKey?: string,
   ): Promise<Order | null>;
   getById(id: Id): Promise<Order | null>;
+  trackingSummary(orderNumber: string): Promise<Pick<Order, "id" | "orderNumber" | "status" | "fulfillment"> | null>;
+  countPending(phone: string): Promise<number>;
   getByNumber(orderNumber: string): Promise<Order | null>;
   list(query?: OrderQuery): Promise<Paginated<Order>>;
   all(query?: Pick<OrderQuery, "from" | "to" | "status">, batch?: { offset: number; size: number }): Promise<Order[]>;

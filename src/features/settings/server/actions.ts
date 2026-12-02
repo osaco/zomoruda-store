@@ -2,6 +2,7 @@
 
 import { env } from "@/lib/env";
 import { redirect } from "next/navigation";
+import { invalidatePublicCatalog } from "@/lib/data/public-catalog";
 import { revalidatePath } from "next/cache";
 import { getRepos } from "@/lib/data";
 import { requireAdmin } from "@/features/auth/session";
@@ -29,6 +30,7 @@ export async function saveSettings(form: FormData) {
     repo.set(SETTING_KEYS.announcement, String(form.get("announcement") ?? "").slice(0, 200)),
     repo.set(SETTING_KEYS.bankDetails, String(form.get("bankDetails") ?? "").slice(0, 500)),
   ]);
+  await invalidatePublicCatalog();
   revalidatePath("/", "layout");
   redirect("/admin/settings?whatsapp=saved");
 }
@@ -42,12 +44,14 @@ export async function saveHomeImages(form: FormData) {
   const host = env.NEXT_PUBLIC_SUPABASE_URL && new URL(env.NEXT_PUBLIC_SUPABASE_URL).origin;
   for (const [, value, fallback] of images) {
     if (typeof value !== "string" || (value && value !== fallback &&
+        !(process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN && value.startsWith(process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN + "/catalog/")) &&
         !(host && value.startsWith(host + "/storage/v1/object/public/products/")))) {
       redirect("/admin/settings?images=invalid#home-images");
     }
   }
   const repo = getRepos().settings;
   await Promise.all(images.map(([key, value]) => repo.set(key, String(value))));
+  await invalidatePublicCatalog();
   revalidatePath("/", "layout");
   redirect("/admin/settings?images=saved#home-images");
 }

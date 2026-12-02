@@ -7,6 +7,8 @@ on:
 
 jobs:
   verify:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,3 +20,38 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+      - run: npm audit --audit-level=high
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:responsive
+  database:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGPASSWORD: fixture
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations and check permissions and quotas
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/bootstrap.sql
+          for sql in supabase/migrations/*.sql; do psql -X -v ON_ERROR_STOP=1 -1 -f "$sql"; done
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/limits.sql
+          psql -X -v ON_ERROR_STOP=1 -f tests/db/checkout.sql
+      - name: Restore an application archive into a fresh fixture
+        run: |
+          pg_dump -Fc -n public -n private -f "$RUNNER_TEMP/store.dump"
+          createdb restore_fixture
+          sed '/^create role /d' tests/db/bootstrap.sql | psql -X -d restore_fixture -v ON_ERROR_STOP=1
+          pg_restore --no-owner --exit-on-error --single-transaction -d restore_fixture "$RUNNER_TEMP/store.dump"
+          psql -X -d restore_fixture -v ON_ERROR_STOP=1 -f tests/db/checkout.sql

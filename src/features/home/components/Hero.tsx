@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { defaultWhatsappMessage, whatsappLink } from "@/lib/site";
 import styles from "./HomeDesign.module.css";
 
-export function Hero({ addressAr, image }: { addressAr: string; image: string }) {
+export function Hero({ addressAr, image, whatsappNumber }: { addressAr: string; image: string; whatsappNumber: string }) {
   return (
     <section data-testid="hero" className={styles.hero}>
       <div className={`wrap ${styles.heroGrid}`}>
@@ -18,7 +18,7 @@ export function Hero({ addressAr, image }: { addressAr: string; image: string })
             <Link href="/search" className={styles.primary}>
               تصفّحي المنتجات <ArrowLeft size={18} aria-hidden />
             </Link>
-            <a href={whatsappLink(defaultWhatsappMessage)} target="_blank" rel="noopener noreferrer" className={styles.secondary}>
+            <a href={whatsappLink(defaultWhatsappMessage, whatsappNumber)} target="_blank" rel="noopener noreferrer" className={styles.secondary}>
               اسألي عبر واتساب
             </a>
           </div>

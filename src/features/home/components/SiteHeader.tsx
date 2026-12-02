@@ -1,4 +1,5 @@
 "use client";
+import { site } from "@/lib/site";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -135,7 +136,7 @@ export function SiteHeader({ overlay = false }: { overlay?: boolean }) {
           <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/65 bg-primary shadow-[0_0_0_3px_rgba(255,255,255,.1)]">
             <Image src="/logo.png" alt="" fill sizes="40px" className="object-cover" />
           </span>
-          <span>زُمُرّدة</span>
+          <span>{site.nameAr}</span>
         </Link>
 
         <nav aria-label="التنقل الرئيسي" data-testid="desktop-store-nav" className="hidden items-center gap-8 lg:flex">

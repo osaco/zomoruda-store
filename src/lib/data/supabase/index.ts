@@ -149,6 +149,20 @@ export function createSupabaseRepositories(): Repositories {
       },
     },
     products: {
+      async occasionShowcases() {
+        const pairs = check(await db().rpc("occasion_showcase_ids")) as { occasion_id: string; product_id: string }[];
+        const ids = [...new Set(pairs.map(pair => pair.product_id))];
+        const products = new Map<string, Product>();
+        for (let i = 0; i < ids.length; i += 50) {
+          for (const product of await this.getManyByIds(ids.slice(i, i + 50))) products.set(product.id, product);
+        }
+        const result: Record<string, Product[]> = {};
+        for (const pair of pairs) {
+          const product = products.get(pair.product_id);
+          if (product?.isActive) (result[pair.occasion_id] ??= []).push(product);
+        }
+        return result;
+      },
       async list(query = {}): Promise<Paginated<Product>> {
         const page = query.page ?? 1;
         const perPage = query.perPage ?? 12;
@@ -206,10 +220,10 @@ export function createSupabaseRepositories(): Repositories {
       async newest(limit = 8) {
         return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).order("created_at", { ascending: false }).limit(limit)) as Row[]).map(toProduct);
       },
-      async related(productId, limit = 4) {
-        const product = await this.getById(productId);
-        if (!product) return [];
-        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("category_id", product.categoryId).neq("id", productId).limit(limit)) as Row[]).map(toProduct);
+      async related(productId, limit = 4, knownCategoryId) {
+        const categoryId = knownCategoryId ?? (await this.getById(productId))?.categoryId;
+        if (!categoryId) return [];
+        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("category_id", categoryId).neq("id", productId).limit(limit)) as Row[]).map(toProduct);
       },
       async create(input) {
         const id = await saveProduct(null, input);
@@ -261,8 +275,8 @@ export function createSupabaseRepositories(): Repositories {
       async salesSummary(days) {
         return check(await db().rpc("store_sales_summary", { p_days: days }));
       },
-      async byCheckoutKey(key) {
-        const data = check(await db().from("orders").select(ORDER_SELECT).eq("checkout_key", key).maybeSingle());
+      async byCheckoutKey(key, legacyKey) {
+        const data = check(await db().from("orders").select(ORDER_SELECT).in("checkout_key", legacyKey ? [key, legacyKey] : [key]).limit(1).maybeSingle());
         return data ? toOrder(data as Row) : null;
       },
       async placeCheckoutOrder(input, customer, couponId, key) {
@@ -275,6 +289,8 @@ export function createSupabaseRepositories(): Repositories {
           p_coupon_id: couponId,
         });
         if (result.error) {
+          if (result.error.message.includes("PENDING_LIMIT")) throw new Error("PENDING_LIMIT");
+          if (result.error.message.includes("ATTACHMENT_LIMIT")) throw new Error("ATTACHMENT_LIMIT");
           if (result.error.message.includes("ATTACHMENT_EXPIRED")) throw new Error("ATTACHMENT_EXPIRED");
           if (result.error.message.includes("CHECKOUT_CONFLICT")) return null;
           throw new Error(`Supabase: ${result.error.message}`);
@@ -284,6 +300,17 @@ export function createSupabaseRepositories(): Repositories {
       async getById(id) {
         const data = check(await db().from("orders").select(ORDER_SELECT).eq("id", id).maybeSingle());
         return data ? toOrder(data as Row) : null;
+      },
+      async countPending(phone) {
+        const result = await db().from("orders").select("id", { head: true, count: "exact" })
+          .eq("customer_phone", phone).eq("status", "new");
+        check(result);
+        return result.count ?? 0;
+      },
+      async trackingSummary(orderNumber) {
+        const row = check(await db().from("orders").select("id,order_number,status,fulfillment")
+          .eq("order_number", orderNumber).maybeSingle());
+        return row ? { id: row.id, orderNumber: row.order_number, status: row.status, fulfillment: row.fulfillment } : null;
       },
       async getByNumber(orderNumber) {
         const data = check(await db().from("orders").select(ORDER_SELECT).eq("order_number", orderNumber.trim().toUpperCase()).maybeSingle());

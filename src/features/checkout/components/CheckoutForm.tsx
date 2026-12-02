@@ -1,6 +1,6 @@
 "use client";
 
-import { cartDraftId } from "@/features/cart/draft";
+import { cartDraftId, finishCartDraft } from "@/features/cart/draft";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -101,15 +101,19 @@ export function CheckoutForm({ zones, bankDetails }: { zones: DeliveryZone[]; ba
     };
     startTransition(async () => {
       const draftId = cartDraftId();
-      const res = await placeOrder({ ...payload, checkoutId: draftId, draftId });
+      const res = await placeOrder({ ...payload, checkoutId: draftId, draftId }).catch(() => null);
+      if (!res) {
+        setFormError("انقطع الاتصال قبل وصول الرد. أعيدي المحاولة من نفس السلة لاسترجاع نتيجة طلبك.");
+        return;
+      }
       if (!res.ok) {
         setFormError(res.error);
         setErrors(res.fieldErrors ?? {});
         return;
       }
-      localStorage.removeItem("zm.cart.draft");
+      finishCartDraft();
       clear();
-        // صفحة النجاح تعرض رابط واتساب مباشراً، ولا نعتمد على نافذة منبثقة قد يحجبها المتصفح.
+      // صفحة النجاح تعرض رابط واتساب مباشراً، ولا نعتمد على نافذة منبثقة قد يحجبها المتصفح.
       try { localStorage.setItem("zomoruda-last-order", res.data.orderNumber); } catch { /* Storage is optional. */ }
       router.push(res.data.successUrl);
     });

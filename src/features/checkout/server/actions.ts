@@ -64,11 +64,12 @@ export async function placeOrder(raw: unknown): Promise<Result<PlacedOrder>> {
 
   const phoneForLimit = normalizePsPhone(input.customerPhone);
   if (!phoneForLimit) return fail("رقم الجوال غير صحيح");
+  const checkoutKey = input.checkoutId ? sign("checkout:v2:" + input.checkoutId + ":" + phoneForLimit) : crypto.randomUUID();
   try {
     const ip = await getRequestIp();
     const ipLimited = await isRateLimited("checkout-ip", ip, 30, 10 * 60);
     if (!ipLimited && input.checkoutId) {
-      const previous = await getRepos().orders.byCheckoutKey(sign("checkout:" + JSON.stringify(input)));
+      const previous = await getRepos().orders.byCheckoutKey(checkoutKey, sign("checkout:" + JSON.stringify(input)));
       if (previous) return confirmation(previous, (await getStoreSettings()).orderWhatsappNumber);
     }
     const phoneLimited = await isRateLimited("checkout-phone", phoneForLimit, 2, 10 * 60);
@@ -81,8 +82,8 @@ export async function placeOrder(raw: unknown): Promise<Result<PlacedOrder>> {
 
   try {
     const repos = getRepos();
-    const pendingOrders = await repos.orders.list({ customerPhone: phoneForLimit, status: "new", perPage: 3 });
-    if (!canPlaceUnconfirmedOrder(pendingOrders.total)) {
+    const pendingOrders = await repos.orders.countPending(phoneForLimit);
+    if (!canPlaceUnconfirmedOrder(pendingOrders)) {
       return fail("لديك طلبان بانتظار التأكيد. تواصلي معنا على واتساب أو انتظري تحديث الطلبات السابقة قبل إنشاء طلب جديد.");
     }
 
@@ -103,13 +104,15 @@ export async function placeOrder(raw: unknown): Promise<Result<PlacedOrder>> {
       { ...built.order, customerId: null },
       { name: input.customerName, phone },
       built.couponId,
-      input.checkoutId ? sign("checkout:" + JSON.stringify(input)) : crypto.randomUUID(),
+      checkoutKey,
     );
     if (!order) return fail("تغيّر المخزون أو انتهت صلاحية الكوبون أثناء إتمام الطلب. راجعي السلة وحاولي مرة أخرى.");
 
     revalidatePath("/admin", "layout");
     return confirmation(order, settings.orderWhatsappNumber);
   } catch (error) {
+    if (error instanceof Error && error.message === "PENDING_LIMIT") return fail("لديك طلبان بانتظار التأكيد.");
+    if (error instanceof Error && error.message === "ATTACHMENT_LIMIT") return fail("حد مرفقات الطلب 12 ملفاً ومجموع 16 ميجابايت.");
     if (error instanceof Error && error.message === "ATTACHMENT_EXPIRED") return fail("انتهت صلاحية المرفق. ارفعيه من جديد.");
     console.error("[checkout] Failed to place order");
     return fail("تعذر إتمام الطلب حالياً. لم يتم تأكيده، يرجى المحاولة بعد قليل.");
