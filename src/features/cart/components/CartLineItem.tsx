@@ -4,13 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { formatPrice } from "@/lib/format";
-import { getStorefrontImageUrl } from "@/lib/storefront-images";
+import { catalogImageSize, getStorefrontImageUrl } from "@/lib/storefront-images";
 import { cartLineTotal, useCart, type CartLine } from "../store";
 
 export function CartLineItem({ line, compact = false }: { line: CartLine; compact?: boolean }) {
   const setQuantity = useCart((s) => s.setQuantity);
   const remove = useCart((s) => s.remove);
-  const imageUrl = getStorefrontImageUrl(line.slug, line.imageUrl);
+  const imageUrl = catalogImageSize(getStorefrontImageUrl(line.slug, line.imageUrl), "small");
 
   return (
     <li className={`flex gap-3 py-4 ${line.isGiftBox || line.giftBoxId ? "border-s-4 border-primary bg-primary-light/60 px-3" : "my-2"}`}>

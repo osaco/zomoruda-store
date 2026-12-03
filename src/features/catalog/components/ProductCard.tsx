@@ -13,6 +13,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
   return (
     <Link
       href={`/product/${product.slug}`}
+      prefetch={false}
       className="card group flex flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5"
     >
       <div className="relative aspect-square overflow-hidden bg-primary-light">

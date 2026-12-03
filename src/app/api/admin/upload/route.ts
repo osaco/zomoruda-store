@@ -62,8 +62,10 @@ export async function POST(request: Request) {
   const path = hasVariants ? folder + "/large." + ext : folder + "/original." + ext;
   files.push([path, file]);
   try {
-    const origin = process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN;
+    const origin = process.env.CATALOG_MEDIA_ORIGIN;
     if (origin) {
+      const media = new URL(origin);
+      if (media.protocol !== "https:" || media.origin !== origin) throw new Error("Invalid catalog media origin");
       const { getCloudflareContext } = await import("@opennextjs/cloudflare");
       const context = await getCloudflareContext({ async: true });
       const bucket = (context.env as { CATALOG_MEDIA?: {
@@ -73,7 +75,7 @@ export async function POST(request: Request) {
       for (const [key, image] of files) {
         await bucket.put(key, await image.arrayBuffer(), { httpMetadata: { contentType: image.type, cacheControl: "public, max-age=31536000, immutable" } });
       }
-      return NextResponse.json({ ok: true, url: new URL(path, origin).href });
+      return NextResponse.json({ ok: true, url: new URL(path, media).href });
     }
     const storage = supabaseAdmin().storage.from("products");
     for (const [key, image] of files) {

@@ -4,6 +4,18 @@
 begin;
 select set_config('zm.old_prefix', :'old_prefix',true);
 select set_config('zm.new_prefix', :'new_prefix',true);
+do $$
+declare
+  source text := current_setting('zm.old_prefix');
+  target text := current_setting('zm.new_prefix');
+  storage_pattern text := '^https://[^/@?#]+/storage/v1/object/public/products/$';
+  legacy_pattern text := '^https://[^/@?#]+/legacy/$';
+begin
+  if not ((source ~ storage_pattern and target ~ legacy_pattern) or
+          (source ~ legacy_pattern and target ~ storage_pattern)) then
+    raise exception 'Expected a Supabase products prefix and an R2 legacy prefix, both HTTPS and ending in /';
+  end if;
+end $$;
 create or replace function pg_temp.media_url(value text) returns text language sql stable as $$
   select current_setting('zm.new_prefix') || substr(value,length(current_setting('zm.old_prefix'))+1)
 $$;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { DisplayOnlyShowcase } from "@/features/catalog/components/DisplayOnlyShowcase";
 import { getCategories } from "@/features/catalog/server/queries";
-import { getCategoryStorefrontImage } from "@/lib/storefront-images";
+import { catalogImageSize, getCategoryStorefrontImage } from "@/lib/storefront-images";
 
 export const metadata: Metadata = {
   title: "الأقسام",
@@ -29,7 +29,7 @@ export default async function CategoriesPage() {
             return (
               <Link key={c.id} href={`/categories/${c.slug}`} className="card group overflow-hidden">
                 <div className="relative aspect-[4/3] bg-primary-light">
-                  <Image src={image.src} alt={image.alt} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-contain p-3 transition group-hover:scale-[1.02]" />
+                  <Image src={catalogImageSize(image.src, "small")} alt={image.alt} fill sizes="(min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-contain p-3 transition group-hover:scale-[1.02]" />
                 </div>
                 <div className="p-3">
                   <h2 className="font-heading font-bold text-ink">{c.nameAr}</h2>

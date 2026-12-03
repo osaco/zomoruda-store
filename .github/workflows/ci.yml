@@ -96,13 +96,29 @@ jobs:
           migrate_media() {
             psql -X -f scripts/switch-catalog-media.sql -v "old_prefix=$1" -v "new_prefix=$2"
           }
-          catalog_url() {
-            psql -XAt -v ON_ERROR_STOP=1 "$@" -c "select i.url from public.product_images i join public.products p on p.id=i.product_id where p.slug='restore-media-item'"
+          catalog_urls() {
+            psql -XAt -v ON_ERROR_STOP=1 "$@" -c "
+              select i.url from public.product_images i join public.products p on p.id=i.product_id where p.slug='restore-media-item'
+              union all select image_url from public.categories where slug='restore-media-category'
+              union all select image_url from public.banners where title_ar='Restore fixture'
+              union all select value from public.settings where key='home_hero_image'
+            "
           }
+          assert_catalog() {
+            local expected=$1 actual
+            shift
+            actual=$(catalog_urls "$@")
+            test "$actual" = "$(printf '%s\n' "$expected" "$expected" "$expected" "$expected")"
+          }
+          if migrate_media '' "$r2_url"; then
+            echo 'Media switch accepted an empty prefix' >&2
+            exit 1
+          fi
+          assert_catalog "${legacy_url}item.webp"
           migrate_media "$legacy_url" "$r2_url"
-          test "$(catalog_url)" = "${r2_url}item.webp"
+          assert_catalog "${r2_url}item.webp"
           migrate_media "$r2_url" "$legacy_url"
-          test "$(catalog_url)" = "${legacy_url}item.webp"
+          assert_catalog "${legacy_url}item.webp"
           migrate_media "$legacy_url" "$r2_url"
           tar -C "$source_media" -cf - legacy uploads | age --recipient "$AGE_RECIPIENT" > "$RUNNER_TEMP/store-media.tar.age"
           bash scripts/backup-db.sh "$RUNNER_TEMP/store.dump.age"
@@ -110,8 +126,10 @@ jobs:
           sed '/^create role /d' tests/db/bootstrap.sql | psql -X -d zomoruda_restore_ci -v ON_ERROR_STOP=1
           bash scripts/restore-db.sh "$RUNNER_TEMP/store.dump.age" zomoruda_restore_ci
           age --decrypt --identity "$AGE_IDENTITY" "$RUNNER_TEMP/store-media.tar.age" | tar -C "$restored_media" -xf -
-          url=$(catalog_url -d zomoruda_restore_ci)
-          test "$url" = "${r2_url}item.webp"
+          assert_catalog "${r2_url}item.webp" -d zomoruda_restore_ci
+          url=${r2_url}item.webp
+          test "$(psql -XAt -d zomoruda_restore_ci -c "select value from public.settings where key='home_box_image'")" = 'https://media.fixture.invalid/catalog/new-box.webp'
+          test "$(psql -XAt -d zomoruda_restore_ci -c "select items->0->>'imageUrl' from public.orders where customer_phone='fixture-restore-media'")" = "${legacy_url}item.webp"
           receipt=$(psql -XAt -v ON_ERROR_STOP=1 -d zomoruda_restore_ci -c "select receipt_path from public.orders where customer_phone='fixture-restore-media'")
           test "$receipt" = 'receipts/draft/restore-fixture/receipt.webp'
           cmp "$source_media/legacy/item.webp" "$restored_media/legacy/${url##*/}"

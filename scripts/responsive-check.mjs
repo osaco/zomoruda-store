@@ -113,6 +113,26 @@ try {
   await waitForServer();
   browser = await chromium.launch({ headless: true });
 
+  if (hasProductionBuild) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    const backgroundProducts = [];
+    const watchProducts = (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/product/")) backgroundProducts.push(url.pathname);
+    };
+    page.on("request", watchProducts);
+    await page.goto(`${origin}/search`, { waitUntil: "networkidle" });
+    const firstProduct = page.locator('a[href^="/product/"]').first();
+    const productPath = await firstProduct.getAttribute("href");
+    await delay(1500);
+    if (backgroundProducts.length) failures.push(`Search fetched ${backgroundProducts.length} product routes before selection`);
+    if (!await page.locator('a[href^="/product/"] img[loading="lazy"]').count()) failures.push("Search product images lost lazy loading");
+    page.off("request", watchProducts);
+    await firstProduct.click();
+    await page.waitForURL(`${origin}${productPath}`);
+    await page.close();
+  }
+
   for (const viewport of viewports) {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },

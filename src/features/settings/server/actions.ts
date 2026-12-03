@@ -42,14 +42,15 @@ export async function saveHomeImages(form: FormData) {
     [SETTING_KEYS.homeBox, form.get("box"), "/home/gift-studio.webp"],
   ] as const;
   const host = env.NEXT_PUBLIC_SUPABASE_URL && new URL(env.NEXT_PUBLIC_SUPABASE_URL).origin;
-  for (const [, value, fallback] of images) {
+  const mediaOrigin = process.env.CATALOG_MEDIA_ORIGIN;
+  const repo = getRepos().settings;
+  for (const [key, value, fallback] of images) {
     if (typeof value !== "string" || (value && value !== fallback &&
-        !(process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN && ["/catalog/", "/legacy/"].some(prefix => value.startsWith(process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN + prefix))) &&
-        !(host && value.startsWith(host + "/storage/v1/object/public/products/")))) {
+        !(mediaOrigin && ["/catalog/", "/legacy/"].some(prefix => value.startsWith(mediaOrigin + prefix))) &&
+        !(host && value.startsWith(host + "/storage/v1/object/public/products/")) && value !== await repo.get(key))) {
       redirect("/admin/settings?images=invalid#home-images");
     }
   }
-  const repo = getRepos().settings;
   await Promise.all(images.map(([key, value]) => repo.set(key, String(value))));
   await invalidatePublicCatalog();
   revalidatePath("/", "layout");

@@ -16,7 +16,7 @@ function request() {
   }
   return new Request("http://localhost/api/admin/upload", { method: "POST", body: data });
 }
-beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN", ""); });
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("CATALOG_MEDIA_ORIGIN", ""); });
 afterEach(() => vi.unstubAllEnvs());
 it("denies anonymous and staff uploads", async () => {
   session.mockResolvedValueOnce(null).mockResolvedValueOnce({ role: "staff" });
@@ -38,7 +38,7 @@ it("does not publish a partial group", async () => {
 });
 
 it("writes public variants to R2 when the merchant enables its media origin", async () => {
-  vi.stubEnv("NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN", "https://media.example");
+  vi.stubEnv("CATALOG_MEDIA_ORIGIN", "https://media.example");
   session.mockResolvedValue({ role: "admin" });
   const res = await POST(request());
   expect(res.status).toBe(200);
@@ -46,5 +46,13 @@ it("writes public variants to R2 when the merchant enables its media origin", as
   const root = new URL(url);
   expect(root.origin).toBe("https://media.example");
   expect(put.mock.calls.map(([key]) => key)).toEqual(["small", "medium", "large"].map(size => root.pathname.slice(1).replace("large.webp", size + ".webp")));
+  expect(upload).not.toHaveBeenCalled();
+});
+
+it("rejects a malformed runtime media origin without writing files", async () => {
+  vi.stubEnv("CATALOG_MEDIA_ORIGIN", "https://media.example/legacy");
+  session.mockResolvedValue({ role: "admin" });
+  expect((await POST(request())).status).toBe(503);
+  expect(put).not.toHaveBeenCalled();
   expect(upload).not.toHaveBeenCalled();
 });

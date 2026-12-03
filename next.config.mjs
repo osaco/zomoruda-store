@@ -2,9 +2,9 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
   : "invalid.supabase.co";
 
-const mediaOrigin = process.env.NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN;
+const mediaOrigin = process.env.CATALOG_MEDIA_ORIGIN;
 if (mediaOrigin && (new URL(mediaOrigin).protocol !== "https:" || new URL(mediaOrigin).origin !== mediaOrigin)) {
-  throw new Error("NEXT_PUBLIC_CATALOG_MEDIA_ORIGIN must be an HTTPS origin with no trailing slash");
+  throw new Error("CATALOG_MEDIA_ORIGIN must be an HTTPS origin with no trailing slash");
 }
 
 /** @type {import('next').NextConfig} */
