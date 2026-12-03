@@ -3,15 +3,13 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { X, ZoomIn } from "lucide-react";
-import type { Product } from "@/types/db";
 import { cn } from "@/lib/utils";
-import { catalogImageSize, getProductGalleryImages } from "@/lib/storefront-images";
+import { catalogImageSize, type StorefrontImage } from "@/lib/storefront-images";
 
-export function ProductGallery({ product }: { product: Product }) {
+export function ProductGallery({ images }: { images: StorefrontImage[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState(false);
-  const images = getProductGalleryImages(product);
 
   const goTo = (i: number) => {
     const el = track.current;

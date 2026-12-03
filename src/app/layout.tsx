@@ -10,9 +10,11 @@ import { RegisterServiceWorker } from "@/components/pwa/RegisterServiceWorker";
 
 const ogImagePath = join(process.cwd(), "public", "og-image.png");
 const hasOgImage = existsSync(ogImagePath);
+const metadataBase = new URL(env.NEXT_PUBLIC_SITE_URL);
+const ogImage = new URL("/og-image.png", metadataBase);
 
 export const metadata: Metadata = {
-  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
+  metadataBase,
   applicationName: site.nameAr,
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: site.nameAr, statusBarStyle: "default" },
@@ -35,9 +37,9 @@ export const metadata: Metadata = {
     description: site.descriptionAr,
     locale: "ar_PS",
     type: "website",
-    ...(hasOgImage ? { images: [{ url: "/og-image.png", width: 1200, height: 630 }] } : {}),
+    ...(hasOgImage ? { images: [{ url: ogImage, width: 1200, height: 630 }] } : {}),
   },
-  ...(hasOgImage ? { twitter: { card: "summary_large_image" as const, images: ["/og-image.png"] } } : {}),
+  ...(hasOgImage ? { twitter: { card: "summary_large_image" as const, images: [ogImage] } } : {}),
 };
 
 export const viewport: Viewport = {

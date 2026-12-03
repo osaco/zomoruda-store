@@ -9,11 +9,14 @@
   "vars": {
     "ZOMORUDA_HOSTED": "1",
     "ZOMORUDA_STAGING": "1",
-    "NEXT_PUBLIC_SUPABASE_URL": "https://wsitovsqtjfrsssoqaah.supabase.co"
+    "NEXT_PUBLIC_SUPABASE_URL": "https://wsitovsqtjfrsssoqaah.supabase.co",
+    "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGeXCt6bJ1WhMxuY",
+    "NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY": "0x4AAAAAAGeXCt6bJ1WhMxuY"
   },
   "secrets": {
-    "required": ["STAGING_BASIC_AUTH", "SUPABASE_SERVICE_ROLE_KEY", "AUTH_SECRET", "CRON_SECRET", "ADMIN_LOGIN_PASSWORD"]
+    "required": ["STAGING_BASIC_AUTH", "SUPABASE_SERVICE_ROLE_KEY", "AUTH_SECRET", "CRON_SECRET", "ADMIN_LOGIN_PASSWORD", "ADMIN_TOTP_SECRET", "TURNSTILE_SECRET_KEY", "CHECKOUT_TURNSTILE_SECRET_KEY"]
   },
+  "triggers": { "crons": ["0 */2 * * *"] },
   "workers_dev": true,
   "preview_urls": false,
   "keep_vars": false,
