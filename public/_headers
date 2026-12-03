@@ -1,0 +1,8 @@
+/logo.webp
+  Cache-Control: public, max-age=3600
+
+/showcase/*
+  Cache-Control: public, max-age=3600
+
+/home/*
+  Cache-Control: public, max-age=3600
