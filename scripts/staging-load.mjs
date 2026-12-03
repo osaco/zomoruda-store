@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const origin = new URL(process.argv[2] ?? "http://127.0.0.1:4173");
 const local = origin.hostname === "127.0.0.1";
@@ -7,13 +9,27 @@ assert(local || origin.protocol === "https:", "Hosted staging requires HTTPS");
 
 const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
 const headers = { accept: "text/html" };
+
+function checkAccountBudget(plannedRequests) {
+  const monitor = fileURLToPath(new URL("./usage-check.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [monitor, "--requests-only"], { encoding: "utf8", timeout: 20000 });
+  assert.equal(result.status, 0, "Hosted load requires current account-wide Workers Analytics");
+  const { requests } = JSON.parse(result.stdout);
+  assert(Number.isFinite(requests) && requests >= 0 && requests + plannedRequests <= 70000,
+    "Staging load would exceed the shared 70,000-request safety threshold");
+  console.log(JSON.stringify({ accountRequestsToday: requests, plannedRequests, safetyThreshold: 70000 }));
+}
+
 if (!local) {
   assert(CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET, "Hosted load requires Cloudflare Access service credentials");
-  const denied = await fetch(new URL("/robots.txt", origin), {
-    headers, redirect: "manual", signal: AbortSignal.timeout(12000),
-  });
-  assert([302, 303, 401, 403].includes(denied.status), "Unauthenticated staging request was not blocked");
-  await denied.body?.cancel();
+  checkAccountBudget(4);
+  for (const path of ["/robots.txt", "/logo.webp"]) {
+    const denied = await fetch(new URL(path, origin), {
+      headers, redirect: "manual", signal: AbortSignal.timeout(12000),
+    });
+    assert([302, 303, 401, 403].includes(denied.status), `Access allowed unauthenticated request for ${path}`);
+    await denied.body?.cancel();
+  }
   headers["CF-Access-Client-Id"] = CF_ACCESS_CLIENT_ID;
   headers["CF-Access-Client-Secret"] = CF_ACCESS_CLIENT_SECRET;
 }
@@ -42,7 +58,13 @@ function percentiles(values) {
   return { p50: at(0.5), p95: at(0.95), p99: at(0.99) };
 }
 
+let plannedSoFar = 4;
 for (const concurrency of [5, 10, 25, 50, 100]) {
+  if (!local) {
+    plannedSoFar += concurrency * routes.length;
+    // Include our previous phases too because provider analytics can lag.
+    checkAccountBudget(plannedSoFar);
+  }
   const fromUTC = new Date().toISOString();
   const times = [];
   const statsByRoute = new Map(routes.map(([path]) => [path, {
@@ -92,7 +114,7 @@ for (const concurrency of [5, 10, 25, 50, 100]) {
   console.log(JSON.stringify({ concurrency, fromUTC, untilUTC: new Date().toISOString(), requests: times.length,
     errors, homeHits, homeRequests, durationMs: percentiles(times),
     requestsPerSecond: +(times.length * 1000 / elapsedMs).toFixed(1), transferredBytes, byRoute }));
-  if (errors / times.length > 0.01) {
+  if (errors / times.length > 0.01 || Object.values(byRoute).some(stats => stats.resourceErrors > 0)) {
     process.exitCode = 2;
     break;
   }

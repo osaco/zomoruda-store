@@ -40,6 +40,11 @@ const workers = await analytics(`query($account: string!, $start: Time!, $end: T
     }}
   }`, { start: start.toISOString(), end: end.toISOString() });
 const { sum, quantiles } = workers.workersInvocationsAdaptive[0] ?? { sum: { requests: 0, errors: 0 }, quantiles: {} };
+if (process.argv.includes("--requests-only")) {
+  if (!Number.isFinite(sum.requests) || sum.requests < 0) throw new Error("Cloudflare account request count unavailable");
+  console.log(JSON.stringify({ fromUTC: start.toISOString(), requests: sum.requests }));
+  process.exit(0);
+}
 console.log(JSON.stringify({ fromUTC: start.toISOString(), errors: sum.errors, cpuTimeP50Us: quantiles.cpuTimeP50,
   requests: quota("worker_requests", sum.requests, 100000),
   cpuP99: quantiles.cpuTimeP99 == null ? null : quota("worker_cpu_p99_us", quantiles.cpuTimeP99, 10_000) }));
@@ -74,9 +79,17 @@ if (bucket) {
 }
 
 if (site) {
+  const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
+  if (Boolean(CF_ACCESS_CLIENT_ID) !== Boolean(CF_ACCESS_CLIENT_SECRET)) throw new Error("Configure both Access credentials for the site probe");
+  const headers = new Headers();
+  if (CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET) {
+    if (new URL(site).protocol !== "https:") throw new Error("The Access site probe requires HTTPS");
+    headers.set("CF-Access-Client-Id", CF_ACCESS_CLIENT_ID);
+    headers.set("CF-Access-Client-Secret", CF_ACCESS_CLIENT_SECRET);
+  }
   let status = 0;
   try {
-    const response = await fetch(site, { redirect: "error", signal: AbortSignal.timeout(10000) });
+    const response = await fetch(site, { headers, redirect: "error", signal: AbortSignal.timeout(10000) });
     status = response.status;
     await response.body?.cancel();
   } catch { /* Status zero signals a connection error. */ }
