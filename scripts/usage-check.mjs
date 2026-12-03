@@ -17,6 +17,7 @@ if (process.argv.includes("--self-test")) {
 
 const { CF_ANALYTICS_TOKEN: token, CF_ACCOUNT_ID: account, MONITOR_SITE_URL: site, CF_R2_BUCKET: bucket } = process.env;
 if (!token || !account) throw new Error("Configure Account Analytics Read and CF_ACCOUNT_ID");
+const requestsOnly = process.argv.includes("--requests-only");
 const end = new Date();
 const start = new Date(end);
 start.setUTCHours(0, 0, 0, 0);
@@ -35,22 +36,22 @@ async function analytics(query, variables) {
 const workers = await analytics(`query($account: string!, $start: Time!, $end: Time!) {
     viewer { accounts(filter: {accountTag: $account}) {
       workersInvocationsAdaptive(limit: 1, filter: { datetime_geq: $start, datetime_leq: $end }) {
-        sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 }
+        ${requestsOnly ? "sum { requests }" : "sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 }"}
       }
     }}
   }`, { start: start.toISOString(), end: end.toISOString() });
 const { sum, quantiles } = workers.workersInvocationsAdaptive[0] ?? { sum: { requests: 0, errors: 0 }, quantiles: {} };
-if (process.argv.includes("--requests-only")) {
+if (requestsOnly) {
   if (!Number.isFinite(sum.requests) || sum.requests < 0) throw new Error("Cloudflare account request count unavailable");
   console.log(JSON.stringify({ fromUTC: start.toISOString(), requests: sum.requests }));
-  process.exit(0);
+} else {
+  console.log(JSON.stringify({ fromUTC: start.toISOString(), errors: sum.errors, cpuTimeP50Us: quantiles.cpuTimeP50,
+    requests: quota("worker_requests", sum.requests, 100000),
+    cpuP99: quantiles.cpuTimeP99 == null ? null : quota("worker_cpu_p99_us", quantiles.cpuTimeP99, 10_000) }));
+  if (sum.errors > 0) process.exitCode = 2;
 }
-console.log(JSON.stringify({ fromUTC: start.toISOString(), errors: sum.errors, cpuTimeP50Us: quantiles.cpuTimeP50,
-  requests: quota("worker_requests", sum.requests, 100000),
-  cpuP99: quantiles.cpuTimeP99 == null ? null : quota("worker_cpu_p99_us", quantiles.cpuTimeP99, 10_000) }));
-if (sum.errors > 0) process.exitCode = 2;
 
-if (bucket) {
+if (bucket && !requestsOnly) {
   const month = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), 1));
   const r2 = await analytics(`query($account: string!, $start: Time!, $end: Time!, $bucket: string!) {
     viewer { accounts(filter: {accountTag: $account}) {
@@ -78,7 +79,7 @@ if (bucket) {
     storage: snapshot ? quota("r2_snapshot_bytes", snapshot.max.payloadSize + snapshot.max.metadataSize, 10_000_000_000) : null }));
 }
 
-if (site) {
+if (site && !requestsOnly) {
   const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
   if (Boolean(CF_ACCESS_CLIENT_ID) !== Boolean(CF_ACCESS_CLIENT_SECRET)) throw new Error("Configure both Access credentials for the site probe");
   const headers = new Headers();
