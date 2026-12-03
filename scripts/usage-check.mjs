@@ -81,9 +81,13 @@ if (bucket && !requestsOnly) {
 
 if (site && !requestsOnly) {
   const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
+  const basic = process.env.STAGING_BASIC_AUTH;
   if (Boolean(CF_ACCESS_CLIENT_ID) !== Boolean(CF_ACCESS_CLIENT_SECRET)) throw new Error("Configure both Access credentials for the site probe");
   const headers = new Headers();
-  if (CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET) {
+  if (basic) {
+    if (new URL(site).protocol !== "https:" || !basic.includes(":")) throw new Error("Basic site probe requires HTTPS and username:password");
+    headers.set("Authorization", `Basic ${Buffer.from(basic).toString("base64")}`);
+  } else if (CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET) {
     if (new URL(site).protocol !== "https:") throw new Error("The Access site probe requires HTTPS");
     headers.set("CF-Access-Client-Id", CF_ACCESS_CLIENT_ID);
     headers.set("CF-Access-Client-Secret", CF_ACCESS_CLIENT_SECRET);

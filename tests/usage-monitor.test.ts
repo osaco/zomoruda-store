@@ -10,6 +10,9 @@ const fakeProvider = `
       }] }] } } });
     }
     if (url === "https://monitor.fixture.invalid/") {
+      if (process.env.STAGING_BASIC_AUTH && options.headers.get("authorization") !== "Basic dGVzdDpmaXh0dXJl") {
+        return new Response(null, { status: 401 });
+      }
       if (process.env.CF_ACCESS_CLIENT_ID &&
           (options.headers.get("cf-access-client-id") !== "fixture" ||
            options.headers.get("cf-access-client-secret") !== "fixture" || options.redirect !== "error")) {
@@ -17,8 +20,8 @@ const fakeProvider = `
       }
       return new Response(null, {status: Number(process.env.FIXTURE_SITE_STATUS)});
     }
-    if (url.href === "https://monitor.fixture.invalid/robots.txt") {
-      return new Response(null, {status: 403});
+    if (["/", "/robots.txt"].includes(url.pathname)) {
+      return new Response(null, {status: 401, headers:{"WWW-Authenticate":"Basic realm=fixture"}});
     }
     if (url.href === "https://monitor.fixture.invalid/logo.webp") {
       return new Response(null, {status: 200});
@@ -27,11 +30,12 @@ const fakeProvider = `
   };
 `;
 
-function monitor(requests: number, siteStatus: number, { access = false, requestsOnly = false } = {}) {
+function monitor(requests: number, siteStatus: number, { access = false, basic = false, requestsOnly = false } = {}) {
   const args = requestsOnly ? ["--requests-only"] : [];
   const result = spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(fakeProvider), "scripts/usage-check.mjs", ...args], {
     env: { ...process.env, CF_ANALYTICS_TOKEN: "fixture", CF_ACCOUNT_ID: "fixture", CF_R2_BUCKET: "",
       CF_ACCESS_CLIENT_ID: access ? "fixture" : "", CF_ACCESS_CLIENT_SECRET: access ? "fixture" : "",
+      STAGING_BASIC_AUTH: basic ? "test:fixture" : "",
       MONITOR_SITE_URL: "https://monitor.fixture.invalid/", FIXTURE_REQUESTS: String(requests), FIXTURE_SITE_STATUS: String(siteStatus) },
     encoding: "utf8", timeout: 4000,
   });
@@ -42,7 +46,7 @@ function monitor(requests: number, siteStatus: number, { access = false, request
 function hostedLoad(requests: number) {
   return spawnSync(process.execPath, ["scripts/staging-load.mjs", "https://monitor.fixture.invalid"], {
     env: { ...process.env, CF_ANALYTICS_TOKEN: "fixture", CF_ACCOUNT_ID: "fixture",
-      CF_ACCESS_CLIENT_ID: "fixture", CF_ACCESS_CLIENT_SECRET: "fixture", FIXTURE_REQUESTS: String(requests),
+      STAGING_BASIC_AUTH: "test:fixture", FIXTURE_REQUESTS: String(requests),
       NODE_OPTIONS: "--import=data:text/javascript," + encodeURIComponent(fakeProvider) },
     encoding: "utf8", timeout: 10000,
   });
@@ -76,6 +80,10 @@ describe("scheduled usage check exit codes", () => {
     expect(run.exit).toBe(0);
     expect(run.logs[1]).toEqual({ metric: "public_site_http_status", status: 200 });
   });
+
+  it("checks Basic-protected staging", () => {
+    expect(monitor(1000, 200, { basic: true }).exit).toBe(0);
+  });
 });
 
 describe("hosted load preflight", () => {
@@ -88,6 +96,6 @@ describe("hosted load preflight", () => {
   it("stops when anonymous visitors can fetch the static assets", () => {
     const run = hostedLoad(1000);
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain("Access allowed unauthenticated request for /logo.webp");
+    expect(run.stderr).toContain("Basic Authentication did not challenge /logo.webp");
   });
 });

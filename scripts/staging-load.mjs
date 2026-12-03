@@ -7,7 +7,7 @@ const local = origin.hostname === "127.0.0.1";
 assert.equal(origin.href, origin.origin + "/", "Provide the origin only");
 assert(local || origin.protocol === "https:", "Hosted staging requires HTTPS");
 
-const { CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET } = process.env;
+const { STAGING_BASIC_AUTH } = process.env;
 const headers = { accept: "text/html" };
 
 function checkAccountBudget(plannedRequests) {
@@ -21,17 +21,17 @@ function checkAccountBudget(plannedRequests) {
 }
 
 if (!local) {
-  assert(CF_ACCESS_CLIENT_ID && CF_ACCESS_CLIENT_SECRET, "Hosted load requires Cloudflare Access service credentials");
-  checkAccountBudget(4);
-  for (const path of ["/robots.txt", "/logo.webp"]) {
+  assert(STAGING_BASIC_AUTH?.includes(":"), "Hosted load requires STAGING_BASIC_AUTH (username:password)");
+  checkAccountBudget(7);
+  for (const path of ["/", "/robots.txt", "/logo.webp", "/api/admin/upload"]) {
     const denied = await fetch(new URL(path, origin), {
       headers, redirect: "manual", signal: AbortSignal.timeout(12000),
     });
-    assert([302, 303, 401, 403].includes(denied.status), `Access allowed unauthenticated request for ${path}`);
+    assert(denied.status === 401 && denied.headers.get("www-authenticate")?.startsWith("Basic "),
+      `Basic Authentication did not challenge ${path}`);
     await denied.body?.cancel();
   }
-  headers["CF-Access-Client-Id"] = CF_ACCESS_CLIENT_ID;
-  headers["CF-Access-Client-Secret"] = CF_ACCESS_CLIENT_SECRET;
+  headers.authorization = `Basic ${Buffer.from(STAGING_BASIC_AUTH).toString("base64")}`;
 }
 const load = (path) => fetch(new URL(path, origin), { headers, redirect: "manual", signal: AbortSignal.timeout(12000) });
 
@@ -40,6 +40,10 @@ if (!local) {
   assert.equal(robots.status, 200);
   assert.match(robots.headers.get("x-robots-tag") ?? "", /noindex/);
   assert.match(await robots.text(), /^Disallow: \/$/m, "Staging robots guard missing");
+  const asset = await load("/logo.webp");
+  assert.equal(asset.status, 200, "Authorized static asset must be served");
+  assert.match(asset.headers.get("cache-control") ?? "", /private, no-store/);
+  await asset.body?.cancel();
 }
 const fixturePath = "/product/fixture-product-1";
 const fixture = await load(fixturePath);
@@ -58,7 +62,7 @@ function percentiles(values) {
   return { p50: at(0.5), p95: at(0.95), p99: at(0.99) };
 }
 
-let plannedSoFar = 4;
+let plannedSoFar = 7;
 for (const concurrency of [5, 10, 25, 50, 100]) {
   if (!local) {
     plannedSoFar += concurrency * routes.length;

@@ -1,20 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "zomoruda-store-staging-free",
-  "main": "cloudflare-worker.mjs",
+  "main": "cloudflare-staging-free.mjs",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "run_worker_first": ["/robots.txt", "/sitemap.xml", "/cart", "/cart/*"] },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "run_worker_first": true },
   "vars": {
     "ZOMORUDA_HOSTED": "1",
     "ZOMORUDA_STAGING": "1",
     "NEXT_PUBLIC_SUPABASE_URL": "https://wsitovsqtjfrsssoqaah.supabase.co"
   },
   "secrets": {
-    "required": ["SUPABASE_SERVICE_ROLE_KEY", "AUTH_SECRET", "CRON_SECRET", "ADMIN_LOGIN_PASSWORD"]
+    "required": ["STAGING_BASIC_AUTH", "SUPABASE_SERVICE_ROLE_KEY", "AUTH_SECRET", "CRON_SECRET", "ADMIN_LOGIN_PASSWORD"]
   },
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "keep_vars": false,
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
