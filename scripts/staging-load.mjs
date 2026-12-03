@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 const origin = new URL(process.argv[2] ?? "http://127.0.0.1:4173");
 const local = origin.hostname === "127.0.0.1";
 assert.equal(origin.href, origin.origin + "/", "Provide the origin only");
-assert(local || origin.protocol === "https:", "Hosted staging requires HTTPS");
+assert(local || origin.origin === "https://zomoruda-store-staging-free.osaco-zomoruda.workers.dev",
+  "Use only the designated staging Worker");
 
 const { STAGING_BASIC_AUTH } = process.env;
 const headers = { accept: "text/html" };
@@ -63,7 +64,8 @@ function percentiles(values) {
 }
 
 let plannedSoFar = 7;
-for (const concurrency of [5, 10, 25, 50, 100]) {
+const rounds = process.argv.includes("--repeat") ? 2 : 1;
+async function runPhase(round, concurrency) {
   if (!local) {
     plannedSoFar += concurrency * routes.length;
     // Include our previous phases too because provider analytics can lag.
@@ -72,7 +74,7 @@ for (const concurrency of [5, 10, 25, 50, 100]) {
   const fromUTC = new Date().toISOString();
   const times = [];
   const statsByRoute = new Map(routes.map(([path]) => [path, {
-    times: [], headers: [], status: {}, failures: {}, resourceErrors: 0,
+    times: [], headers: [], status: {}, failures: {}, documentHits: 0, resourceErrors: 0,
   }]));
   let errors = 0;
   let homeHits = 0;
@@ -89,6 +91,7 @@ for (const concurrency of [5, 10, 25, 50, 100]) {
         stats.headers.push(performance.now() - sent);
         stats.status[response.status] = (stats.status[response.status] ?? 0) + 1;
         const body = await response.arrayBuffer();
+        if (response.headers.get("x-store-document-cache") === "hit") stats.documentHits++;
         transferredBytes += body.byteLength;
         if (response.status >= 500) {
           const message = new TextDecoder().decode(body).replace(/<[^>]+>/g, " ");
@@ -112,14 +115,21 @@ for (const concurrency of [5, 10, 25, 50, 100]) {
   }));
   const elapsedMs = performance.now() - start;
   const byRoute = Object.fromEntries([...statsByRoute].map(([path, stats]) => [path, {
-    status: stats.status, failures: stats.failures, resourceErrors: stats.resourceErrors,
+    status: stats.status, failures: stats.failures, resourceErrors: stats.resourceErrors, documentHits: stats.documentHits,
     durationMs: percentiles(stats.times), timeToHeadersMs: percentiles(stats.headers),
   }]));
-  console.log(JSON.stringify({ concurrency, fromUTC, untilUTC: new Date().toISOString(), requests: times.length,
+  console.log(JSON.stringify({ round, concurrency, fromUTC, untilUTC: new Date().toISOString(), requests: times.length,
     errors, homeHits, homeRequests, durationMs: percentiles(times),
     requestsPerSecond: +(times.length * 1000 / elapsedMs).toFixed(1), transferredBytes, byRoute }));
   if (errors / times.length > 0.01 || Object.values(byRoute).some(stats => stats.resourceErrors > 0)) {
     process.exitCode = 2;
-    break;
   }
+}
+
+for (let round = 1; round <= rounds; round++) {
+  for (const concurrency of [1, 5, 10, 25, 50, 100]) {
+    await runPhase(round, concurrency);
+    if (process.exitCode) break;
+  }
+  if (process.exitCode) break;
 }

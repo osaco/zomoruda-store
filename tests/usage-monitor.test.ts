@@ -23,7 +23,7 @@ const fakeProvider = `
     if (["/", "/robots.txt"].includes(url.pathname)) {
       return new Response(null, {status: 401, headers:{"WWW-Authenticate":"Basic realm=fixture"}});
     }
-    if (url.href === "https://monitor.fixture.invalid/logo.webp") {
+    if (url.pathname === "/logo.webp") {
       return new Response(null, {status: 200});
     }
     throw new Error("Unrecognized fixture URL");
@@ -44,7 +44,7 @@ function monitor(requests: number, siteStatus: number, { access = false, basic =
 }
 
 function hostedLoad(requests: number) {
-  return spawnSync(process.execPath, ["scripts/staging-load.mjs", "https://monitor.fixture.invalid"], {
+  return spawnSync(process.execPath, ["scripts/staging-load.mjs", "https://zomoruda-store-staging-free.osaco-zomoruda.workers.dev"], {
     env: { ...process.env, CF_ANALYTICS_TOKEN: "fixture", CF_ACCOUNT_ID: "fixture",
       STAGING_BASIC_AUTH: "test:fixture", FIXTURE_REQUESTS: String(requests),
       NODE_OPTIONS: "--import=data:text/javascript," + encodeURIComponent(fakeProvider) },
