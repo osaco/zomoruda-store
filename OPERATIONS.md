@@ -65,6 +65,8 @@ age -r AGE_PUBLIC_RECIPIENT -o app.dump.age app.dump
 
 ## تشغيل Staging المجاني بدون R2
 
+لإعادة بناء نسخة التجربة المزودة بـTurnstile، مرّر `NEXT_PUBLIC_TURNSTILE_SITE_KEY` و`NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY` من إعدادات `wrangler.staging-free.jsonc` إلى عملية `npm run build:worker`. تُضمّن Next.js المفتاحين العامين في حزمة المتصفح أثناء البناء. ملفات DPAPI المحلية تحفظ مفاتيح التحقق الخاصة وبيانات الدخول التجريبية. ضُبطت مهمة صيانة Cloudflare التجريبية كل ساعتين بتوقيت UTC لتبقى مستقلة عن النسخ والمراقبة المجدولين في Windows.
+
 `wrangler.staging-free.jsonc` يربط Worker باسم `zomoruda-store-staging-free` بمشروع `zomoruda-staging` ذي المرجع `wsitovsqtjfrsssoqaah`. يحمي `cloudflare-staging-free.mjs` عنوان `workers.dev` بـBasic Authentication قبل تقديم الصفحات والأصول. المعاينات معطّلة، والردود عبر المضيف التجريبي تحمل `private, no-store`. هذا الإعداد يمرّر الأصول عبر Worker لحماية كل المسارات، بينما يقدمها إعداد الإنتاج مباشرة. البيانات التجريبية تضم 400 منتج و13 ألف طلب و3,000 عميل اصطناعي. [توجيه الأصول الثابتة](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
 
 1. حضّر بناءً خاصًا بالمشروع التجريبي. اضبط `NEXT_PUBLIC_SITE_URL` على `https://zomoruda-store-staging-free.osaco-zomoruda.workers.dev` وبيانات Supabase التجريبية. مرّر القيم العامة أيضًا عند النشر لأن `keep_vars: false`. اترك إعدادات R2 غائبة.
