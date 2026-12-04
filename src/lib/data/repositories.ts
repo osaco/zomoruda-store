@@ -44,6 +44,7 @@ export type ProductQuery = {
   isNew?: boolean;
   onSale?: boolean;
   availability?: Availability;
+  orderableOnly?: boolean;
   giftBoxEligible?: boolean;
   giftBoxesOnly?: boolean;
   minPrice?: number;

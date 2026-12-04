@@ -29,6 +29,7 @@ import {
 } from "./mappers";
 
 type Row = Record<string, unknown>;
+const orderableFilter = "availability.eq.made_to_order,and(availability.eq.in_stock,available_qty.gt.0)";
 
 /** Quote user-provided text as a PostgREST filter literal, not filter syntax. */
 function ilikeSearchPattern(input: string): string {
@@ -157,7 +158,12 @@ export function createSupabaseRepositories(): Repositories {
         const ids = [...new Set(pairs.map(pair => pair.product_id))];
         const products = new Map<string, Product>();
         for (let i = 0; i < ids.length; i += 50) {
-          for (const product of await this.getManyByIds(ids.slice(i, i + 50))) products.set(product.id, product);
+          const rows = check(await db().from("products").select(PRODUCT_SELECT)
+            .in("id", ids.slice(i, i + 50)).eq("is_active", true).or(orderableFilter));
+          for (const row of rows as Row[]) {
+            const product = toProduct(row);
+            products.set(product.id, product);
+          }
         }
         const result: Record<string, Product[]> = {};
         for (const pair of pairs) {
@@ -171,6 +177,7 @@ export function createSupabaseRepositories(): Repositories {
         const perPage = query.perPage ?? 12;
         let q = db().from("products").select(query.occasionSlug ? PRODUCT_SELECT + ", matching:product_occasions!inner(occasion_id)" : PRODUCT_SELECT, { count: "exact" });
         if (!query.includeInactive) q = q.eq("is_active", true);
+        if (query.orderableOnly) q = q.or(orderableFilter);
         if (query.categorySlug) {
           const id = await idForSlug("categories", query.categorySlug);
           if (!id) return paginate([], page, perPage);
@@ -220,10 +227,12 @@ export function createSupabaseRepositories(): Repositories {
         return (check(await db().from("products").select(PRODUCT_SELECT).in("id", ids)) as Row[]).map(toProduct);
       },
       async featured(limit = 8) {
-        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("is_featured", true).order("sold_count", { ascending: false }).limit(limit)) as Row[]).map(toProduct);
+        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("is_featured", true)
+          .or(orderableFilter).order("sold_count", { ascending: false }).limit(limit)) as Row[]).map(toProduct);
       },
       async newest(limit = 8) {
-        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).order("created_at", { ascending: false }).limit(limit)) as Row[]).map(toProduct);
+        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true)
+          .or(orderableFilter).order("created_at", { ascending: false }).limit(limit)) as Row[]).map(toProduct);
       },
       async lowStock() {
         const rows = check(await db().from("products").select("id,name_ar,available_qty")
@@ -233,7 +242,8 @@ export function createSupabaseRepositories(): Repositories {
       async related(productId, limit = 4, knownCategoryId) {
         const categoryId = knownCategoryId ?? (await this.getById(productId))?.categoryId;
         if (!categoryId) return [];
-        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true).eq("category_id", categoryId).neq("id", productId).limit(limit)) as Row[]).map(toProduct);
+        return (check(await db().from("products").select(PRODUCT_SELECT).eq("is_active", true)
+          .or(orderableFilter).eq("category_id", categoryId).neq("id", productId).limit(limit)) as Row[]).map(toProduct);
       },
       async create(input) {
         const id = await saveProduct(null, input);

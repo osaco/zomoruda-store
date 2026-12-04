@@ -91,7 +91,7 @@ export function ProductPurchasePanel({ product, ordersPaused, siteUrl, whatsappN
           {product.isNew && <Badge variant="new">جديد</Badge>}
           {off && <Badge variant="sale">خصم {off}%</Badge>}
           <Badge variant={soldOut ? "danger" : product.availability === "made_to_order" ? "gold" : "success"}>
-            {AVAILABILITY_LABELS_AR[product.availability]}
+            {soldOut ? AVAILABILITY_LABELS_AR.out_of_stock : AVAILABILITY_LABELS_AR[product.availability]}
           </Badge>
         </div>
         <h1 className="font-heading text-2xl font-bold leading-snug text-ink md:text-3xl">{product.nameAr}</h1>

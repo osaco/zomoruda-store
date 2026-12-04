@@ -77,6 +77,7 @@ export function ProductForm({ product, categories, occasions, fillings }: { fill
               {AVAILABILITY_VALUES.map((a) => <option key={a} value={a}>{AVAILABILITY_LABELS_AR[a]}</option>)}
             </select>
           </Field>
+          <p className="text-sm text-muted">المنتج غير المتوفر يختفي من قوائم المتجر، ويظهر بحالة «غير متوفر» عند فتح رابطه المباشر.</p>
           {product && <input type="hidden" name="stockVersion" value={product.stockVersion ?? 0} />}
           <Field label="الكمية الفعلية"><input name="stockQty" type="number" min={0} defaultValue={product?.physicalStock ?? product?.stockQty ?? 10} className={inputCls} /></Field>
           {product && <p className="text-sm text-muted">المحجوز {product.reservedStock ?? 0} · المتاح {product.stockQty}</p>}

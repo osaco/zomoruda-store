@@ -9,6 +9,7 @@ import type { Customer, Id, Order, Product } from "@/types/db";
 import { summarizeSales } from "@/features/reports/lib/analytics";
 import { formatOrderNumber } from "@/lib/pricing";
 import { isArchivedOrder } from "@/features/orders/lib/order-retention";
+import { isPieceAvailable } from "@/features/home/lib/select-featured";
 import {
   paginate,
   type CrudRepository,
@@ -106,6 +107,7 @@ function crud<T extends { id: Id; sortOrder?: number; isActive?: boolean }>(
 function matchesQuery(product: Product, query: ProductQuery): boolean {
   const s = state();
   if (!query.includeInactive && !product.isActive) return false;
+  if (query.orderableOnly && !isPieceAvailable(product)) return false;
   if (query.categorySlug) {
     const category = s.categories.find((c) => c.slug === query.categorySlug);
     if (!category || product.categoryId !== category.id) return false;
@@ -175,7 +177,7 @@ export function createDemoRepositories(): Repositories {
     products: {
       async occasionShowcases() {
         return Object.fromEntries(state().occasions.filter(o => o.isActive).map(o => [
-          o.id, clone(sortProducts(state().products.filter(p => p.isActive && p.occasionIds.includes(o.id)), "best_selling").slice(0, 4)),
+          o.id, clone(sortProducts(state().products.filter(p => p.isActive && isPieceAvailable(p) && p.occasionIds.includes(o.id)), "best_selling").slice(0, 4)),
         ]));
       },
       async list(query = {}) {
@@ -192,18 +194,18 @@ export function createDemoRepositories(): Repositories {
         return clone(state().products.filter((p) => ids.includes(p.id)));
       },
       async featured(limit = 8) {
-        return clone(sortProducts(state().products.filter((p) => p.isActive && p.isFeatured), "best_selling").slice(0, limit));
+        return clone(sortProducts(state().products.filter((p) => p.isActive && p.isFeatured && isPieceAvailable(p)), "best_selling").slice(0, limit));
       },
       async newest(limit = 8) {
-        return clone(sortProducts(state().products.filter((p) => p.isActive), "newest").slice(0, limit));
+        return clone(sortProducts(state().products.filter((p) => p.isActive && isPieceAvailable(p)), "newest").slice(0, limit));
       },
       async related(productId, limit = 4) {
         const product = state().products.find((p) => p.id === productId);
         if (!product) return [];
+        const candidates = state().products.filter(p => p.isActive && p.id !== productId && isPieceAvailable(p));
         return clone(
-          state()
-            .products.filter((p) => p.isActive && p.id !== productId && p.categoryId === product.categoryId)
-            .concat(state().products.filter((p) => p.isActive && p.id !== productId && p.categoryId !== product.categoryId))
+          candidates.filter(p => p.categoryId === product.categoryId)
+            .concat(candidates.filter(p => p.categoryId !== product.categoryId))
             .slice(0, limit),
         );
       },

@@ -12,10 +12,7 @@ export const FEATURED_LIMIT = 3;
  *   2. topped up with the newest products,
  *   3. topped up with the best-selling ones.
  *
- * Products that are sold out still qualify — the card renders an "غير متوفر"
- * badge instead of hiding, so the grid keeps its shape.
- *
- * Pure function: no I/O, no React. Unit-tested in tests/home-selection.test.ts.
+ * Sold-out products leave room for gifts the shopper can order.
  */
 export function selectFeaturedPieces(
   featured: Product[],
@@ -28,17 +25,15 @@ export function selectFeaturedPieces(
   const picked: Product[] = [];
   const seen = new Set<string>();
 
-  const push = (product: Product | undefined) => {
-    if (!product || seen.has(product.id) || picked.length >= limit) return;
+  const push = (product: Product) => {
+    if (!product.isActive || !isPieceAvailable(product) || seen.has(product.id) || picked.length >= limit) return;
     seen.add(product.id);
     picked.push(product);
   };
 
-  const onlyActive = (list: Product[]) => list.filter((p) => p.isActive);
-
-  onlyActive(featured).forEach(push);
-  onlyActive(newest).forEach(push);
-  onlyActive(bestSelling).forEach(push);
+  featured.forEach(push);
+  newest.forEach(push);
+  bestSelling.forEach(push);
 
   return picked;
 }

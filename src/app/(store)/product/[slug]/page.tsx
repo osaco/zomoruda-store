@@ -13,7 +13,6 @@ import { ProductPurchasePanel } from "@/features/product/components/ProductPurch
 import { GiftBoxBuilder } from "@/features/product/components/GiftBoxBuilder";
 import { getPublicStoreSettings } from "@/features/settings/server/queries";
 import { serializeJsonLd } from "@/lib/json-ld";
-import { getProductGalleryImages } from "@/lib/storefront-images";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -22,12 +21,11 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug((await params).slug);
   if (!product?.isActive) return {};
-  const firstImage = product.images[0]?.url;
-  const image = firstImage ? URL.parse(firstImage, env.NEXT_PUBLIC_SITE_URL) : null;
+  const image = product.images[0]?.url;
   return {
     title: product.nameAr,
     description: `${product.nameAr} من متجر زمردة. ${product.descriptionAr}`.slice(0, 160),
-    alternates: { canonical: new URL(`/product/${product.slug}`, env.NEXT_PUBLIC_SITE_URL) },
+    alternates: { canonical: `/product/${product.slug}` },
     openGraph: { title: product.nameAr, description: `${product.nameAr} من متجر زمردة. ${product.descriptionAr}`, images: image ? [{ url: image }] : undefined, locale: "ar_PS" },
     twitter: image ? { card: "summary_large_image", images: [image] } : undefined,
   };
@@ -69,7 +67,7 @@ export default async function ProductPage({ params }: Props) {
         crumbs={category ? [{ href: `/categories/${category.slug}`, label: category.nameAr }] : []}
       />
       <div className="container-page -mt-6 grid gap-8 pb-6 lg:grid-cols-2">
-        <ProductGallery images={getProductGalleryImages(product)} />
+        <ProductGallery product={product} />
         {product.isGiftBox ? (
           <GiftBoxBuilder box={product} products={giftBoxContents} ordersPaused={settings.ordersPaused} />
         ) : (

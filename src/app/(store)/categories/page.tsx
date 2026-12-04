@@ -5,12 +5,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { DisplayOnlyShowcase } from "@/features/catalog/components/DisplayOnlyShowcase";
 import { getCategories } from "@/features/catalog/server/queries";
 import { catalogImageSize, getCategoryStorefrontImage } from "@/lib/storefront-images";
-import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
   title: "الأقسام",
   description: "تصفّحي أقسام متجر زمردة: بوكسات الهدايا، الورد، العطور، مستحضرات التجميل وأكثر.",
-  alternates: { canonical: new URL("/categories", env.NEXT_PUBLIC_SITE_URL) },
+  alternates: { canonical: "/categories" },
 };
 
 export const revalidate = 60;

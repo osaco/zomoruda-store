@@ -35,7 +35,10 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
             <Td>{formatPrice(p.price)}</Td>
             <Td className={p.stockQty <= 5 ? "font-bold text-danger" : ""}>{p.stockQty}</Td>
             <Td className="text-xs">{AVAILABILITY_LABELS_AR[p.availability]}</Td>
-            <Td>{p.isActive ? <Badge variant="success">ظاهر</Badge> : <Badge variant="danger">مخفي</Badge>}</Td>
+            <Td>{!p.isActive ? <Badge variant="danger">مخفي</Badge>
+              : p.availability === "out_of_stock" || (p.availability === "in_stock" && p.stockQty < 1)
+                ? <Badge variant="gold">الرابط المباشر فقط</Badge>
+                : <Badge variant="success">ظاهر</Badge>}</Td>
             <Td>{p.soldCount}</Td>
             <Td><div className="flex items-center gap-2"><Link href={`/admin/products/${p.id}`} className="btn-secondary !py-1.5" aria-label={`تعديل ${p.nameAr}`}>تعديل</Link>
               {session?.role === "admin" && p.isActive && <details><summary className="cursor-pointer text-danger">أرشفة</summary>

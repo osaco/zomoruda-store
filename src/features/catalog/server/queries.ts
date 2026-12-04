@@ -59,6 +59,8 @@ export function parseCatalogParams(params: CatalogSearchParams): ProductQuery {
 }
 
 export function listProducts(query: ProductQuery) {
-  if (query.includeInactive || query.search) return getRepos().products.list(query);
-  return publicCatalogRead("list/" + JSON.stringify(query), () => getRepos().products.list(query));
+  const storefrontQuery = { ...query, orderableOnly: true };
+  if (query.includeInactive) return getRepos().products.list(query);
+  if (query.search) return getRepos().products.list(storefrontQuery);
+  return publicCatalogRead("list/" + JSON.stringify(storefrontQuery), () => getRepos().products.list(storefrontQuery));
 }

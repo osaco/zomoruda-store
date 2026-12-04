@@ -14,8 +14,57 @@ const { trackOrderAction } = await import("@/features/orders/server/tracking-act
 const { placeOrder } = await import("@/features/checkout/server/actions");
 const { getRepos } = await import("@/lib/data");
 const { findOrderForTracking } = await import("@/features/orders/server/queries");
+const { listProducts } = await import("@/features/catalog/server/queries");
+const { env } = await import("@/lib/env");
 
 describe("placeOrder (demo adapter)", () => {
+  it("removes the last reserved unit from the storefront and debits it once on admin approval", async () => {
+    const repos = getRepos();
+    const product = (await repos.products.getBySlug("pearl-bracelet"))!;
+    await repos.products.update(product.id, { ...product, stockQty: 1 });
+    const search = { search: product.nameAr };
+    expect((await listProducts(search)).total).toBe(1);
+
+    const payload = {
+      checkoutId: crypto.randomUUID(),
+      customerName: "عميل تجريبي",
+      customerPhone: "0597000107",
+      fulfillment: "pickup",
+      paymentMethod: "cash_on_delivery",
+      items: [{ productId: product.id, quantity: 1, options: [] }],
+    };
+    vi.stubEnv("NEXT_PUBLIC_CHECKOUT_TURNSTILE_SITE_KEY", "test-site-key");
+    vi.stubEnv("CHECKOUT_TURNSTILE_SECRET_KEY", "test-secret-key");
+    const verify = vi.fn(async () => Response.json({
+      success: true, action: "checkout", hostname: new URL(env.NEXT_PUBLIC_SITE_URL).hostname,
+    }));
+    vi.stubGlobal("fetch", verify);
+    const result = await (async () => {
+      try {
+        expect((await placeOrder(payload)).ok).toBe(false);
+        expect(verify).not.toHaveBeenCalled();
+        return await placeOrder(payload, "test-token");
+      } finally {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+      }
+    })();
+    expect(verify).toHaveBeenCalledWith("https://challenges.cloudflare.com/turnstile/v0/siteverify", expect.objectContaining({ method: "POST" }));
+    if (!result.ok) throw new Error(result.error);
+    expect((await repos.products.getById(product.id))).toMatchObject({ physicalStock: 1, reservedStock: 1, stockQty: 0 });
+    expect((await listProducts(search)).total).toBe(0);
+    expect((await repos.products.list({ ...search, includeInactive: true })).total).toBe(1);
+
+    const order = (await repos.orders.getByNumber(result.data.orderNumber))!;
+    expect(order.customerPhone).toBe("0597000107");
+    await repos.orders.updateStatus(order.id, "confirmed", null, "admin:fixture", "new");
+    await repos.orders.updateStatus(order.id, "confirmed", null, "admin:fixture", "confirmed");
+    expect((await repos.products.getById(product.id))).toMatchObject({ physicalStock: 0, reservedStock: 0, stockQty: 0 });
+
+    await repos.products.update(product.id, { ...product, stockQty: product.stockQty });
+    expect((await listProducts(search)).total).toBe(1);
+  });
+
   it("creates an order end to end", async () => {
     const repos = getRepos();
     const product = (await repos.products.getBySlug("name-necklace"))!;

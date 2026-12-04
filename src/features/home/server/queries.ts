@@ -38,7 +38,7 @@ export const getFeaturedPieces = publicHomeRead("home-featured", async (): Promi
 
 /** Find the first box shoppers can actually configure. */
 export const getHomeGiftBox = publicHomeRead("home-box", async () => {
-  const { items } = await getRepos().products.list({ giftBoxesOnly: true, perPage: 20 });
+  const { items } = await getRepos().products.list({ giftBoxesOnly: true, orderableOnly: true, perPage: 20 });
   const box = items.find(product => isPieceAvailable(product) && product.giftBoxCapacity && product.giftBoxProductIds?.length !== 0);
   return box ? { slug: box.slug, nameAr: box.nameAr } : null;
 });

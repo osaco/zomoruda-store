@@ -19,15 +19,13 @@ export const revalidate = 60;
 const title = site.nameAr + " — هدايا تُشبه من تُهديها";
 const description =
   "متجر زُمُرّدة للهدايا في غزة، الرمال — مفترق البلميرا. بوكسات وورد وعطور وإكسسوارات مرتّبة، نوصلها في موعدها.";
-const homeUrl = new URL("/", env.NEXT_PUBLIC_SITE_URL);
-const ogImage = new URL("/og-image.png", homeUrl);
 
 export const metadata: Metadata = {
   // `absolute` bypasses the root template, which would otherwise append the
   // store name a second time ("… | زُمُرّدة").
   title: { absolute: title },
   description,
-  alternates: { canonical: homeUrl },
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "ar_PS",
@@ -37,7 +35,7 @@ export const metadata: Metadata = {
     description,
     images: [
       {
-        url: ogImage,
+        url: "/og-image.png",
         width: 1200,
         height: 630,
         alt: `${site.nameAr} — هدايا تُشبه من تُهديها`,
@@ -48,7 +46,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: [ogImage],
+    images: ["/og-image.png"],
   },
 };
 

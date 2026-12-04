@@ -108,13 +108,13 @@ describe("selectFeaturedPieces", () => {
     expect(result.map((p) => p.id)).toEqual(["on"]);
   });
 
-  it("keeps sold-out products so the grid keeps its shape", () => {
+  it("replaces unavailable products with orderable products", () => {
     const result = selectFeaturedPieces(
-      [product({ id: "sold", availability: "out_of_stock" })],
-      [],
+      [product({ id: "sold", availability: "out_of_stock" }), product({ id: "reserved", stockQty: 0 })],
+      [product({ id: "custom", availability: "made_to_order", stockQty: 0 })],
       [],
     );
-    expect(result.map((p) => p.id)).toEqual(["sold"]);
+    expect(result.map((p) => p.id)).toEqual(["custom"]);
   });
 
   it("returns an empty list when there is no stock", () => {
